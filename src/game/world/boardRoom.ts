@@ -1,5 +1,5 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { uniform } from 'three/tsl'
+import { float } from 'three/tsl'
 import {
   AdditiveBlending,
   Box3,
@@ -9,24 +9,20 @@ import {
   type ColorRepresentation,
   CylinderGeometry,
   DirectionalLight,
-  DoubleSide,
   Euler,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   HemisphereLight,
-  InstancedBufferAttribute,
   InstancedMesh,
   type Material,
   Matrix4,
-  Mesh,
   MeshBasicNodeMaterial,
   MeshStandardNodeMaterial,
   Object3D,
   PlaneGeometry,
   PointLight,
   Quaternion,
-  RepeatWrapping,
   type Scene,
   Shape,
   SphereGeometry,
@@ -35,9 +31,9 @@ import {
   Vector3,
 } from 'three/webgpu'
 import type { MaterialLibrary, ModelLibrary } from '../../engine/core/AssetManager'
-import { applyBoardroomHaze, createBoardMotesMesh } from '../../engine/render/tsl/BoardShaders'
+import { applyBoardroomHaze } from '../../engine/render/tsl/BoardShaders'
 import { createFloorGloss } from '../../engine/render/tsl/FloorGloss'
-import { bay, createBayGlazingMaterial } from './bay'
+import { bay } from './bay'
 import {
   applySceneAnisotropy,
   applyShadowScale,
@@ -53,76 +49,12 @@ const half = pi / 2
 export const desktopY = 0.762
 export const centerZ = -8.92
 
-// The office and boardroom share a skyline. This room looks diagonally across
-// the waterfront and catches the last clear sunlight before the marine layer.
-function outside(scene: Scene): (t: number) => void {
+function outside(scene: Scene) {
   const view = new Group()
-  view.position.set(1, -0.14, -7.95)
+  view.position.set(1, -2.25, -11)
   view.rotation.y = 0.473
-  const run = bay(view, 'board')
   scene.add(view)
-
-  const glazing = createBayGlazingMaterial({ instanced: true })
-  const rand = seed(859)
-  const cityGeo = new BoxGeometry()
-  const dimens = new Float32Array(35 * 3)
-  const city = new InstancedMesh(cityGeo, glazing, 35)
-  const unit = new Object3D()
-  for (let i = 0; i < 35; i++) {
-    const h = 1.1 + rand() * 5.9
-    unit.position.set(-12 - rand() * 26, -4 + h * 0.5, -10 + rand() * 43)
-    unit.rotation.y = rand() * 0.5
-    const sx = 1 + rand() * 1.3
-    const sz = 1 + rand() * 1.6
-    unit.scale.set(sx, h, sz)
-    unit.updateMatrix()
-    city.setMatrixAt(i, unit.matrix)
-    dimens[i * 3] = sx
-    dimens[i * 3 + 1] = h
-    dimens[i * 3 + 2] = sz
-  }
-  cityGeo.setAttribute('aDimen', new InstancedBufferAttribute(dimens, 3))
-  city.instanceMatrix.needsUpdate = true
-  scene.add(city)
-
-  // Enclose the western horizon so the water does not terminate abruptly
-  // when looking straight through the side glazing.
-  const hillTints = ['#bc9285', '#a4827b', '#796c7d'] as const
-  for (let j = 0; j < 3; j++) {
-    const line = new PlaneGeometry(245, 1, 268, 1)
-    const p = line.attributes.position!
-    for (let i = 0; i <= 268; i++) {
-      const x = p.getX(i)
-      const height =
-        1.48 * Math.sin(x * 0.191 + j * 0.83) +
-        0.7 * Math.cos(x * 0.398) +
-        0.27 * Math.cos(x * 0.84) +
-        rand() * 0.36
-      p.setY(i, 1.9 - j * 1.33 + height)
-      p.setY(i + 269, -6.31)
-    }
-    const hills = tex(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = hillTints[j]!
-      ctx.fillRect(0, 0, w, h)
-      for (let i = 0; i < 5800; i++) {
-        const x = rand() * w
-        const y = rand() * h
-        ctx.fillStyle = i % 3 ? '#49353d1a' : '#ffc18f12'
-        ctx.fillRect(x, y, 1.42, 2.8)
-      }
-      for (let i = 0; i < 245; i++) {
-        ctx.fillStyle = i % 2 ? '#fcd08ecc' : '#e6e5b497'
-        ctx.fillRect(rand() * w, h * (0.28 + rand() * 0.48), 1.52, 1.41)
-      }
-    })
-    hills.wrapS = RepeatWrapping
-    hills.repeat.x = 4
-    const o = new Mesh(line, new MeshBasicNodeMaterial({ map: hills }))
-    o.rotation.y = half
-    o.position.set(-95 + j * 9, 0, 0)
-    scene.add(o)
-  }
-  return (t: number) => run(t)
+  return bay(view)
 }
 
 type FormRow = readonly [number, number, number, number?, number?]
@@ -446,7 +378,7 @@ function seating(R: BoardRig, palette: BoardPalette): void {
 function windowLight(scene: Scene, shadowMapScale = 1): DirectionalLight {
   const sky = new HemisphereLight(0xd5e2ff, 0xb78c72, 0.86)
   scene.add(sky)
-  const sun = new DirectionalLight(0xffe4b4, 5.12)
+  const sun = new DirectionalLight(0x94d6ff, 1.78)
   sun.position.set(-11, 4.169, -14.142)
   sun.target.position.set(0, 0.385, -8.73)
   sun.castShadow = true
@@ -474,19 +406,6 @@ function windowLight(scene: Scene, shadowMapScale = 1): DirectionalLight {
   edge.target.position.set(4.445, 0.967, -8.91)
   scene.add(edge, edge.target)
   return sun
-}
-
-function motes(scene: Scene): (t: number) => void {
-  const rng = seed(23)
-  const v: number[] = []
-  for (let i = 0; i < 590; i++) {
-    v.push(-4.47 + rng() * 8.83, 0.16 + rng() * 2.89, -4.27 - rng() * 9.32)
-  }
-  const tick = uniform(0)
-  scene.add(createBoardMotesMesh(v, tick))
-  return (t: number) => {
-    tick.value = t
-  }
 }
 
 function table(R: BoardRig, p: BoardPalette): void {
@@ -601,7 +520,6 @@ export function room(
   setDefaultAnisotropy(anisotropy)
   scene.environmentIntensity = 0.34
   const cities = outside(scene)
-  const air = motes(scene)
   const mobile = typeof innerWidth !== 'undefined' && innerWidth < 800
   const sun = windowLight(scene, shadowMapScale ?? (mobile ? 0.5 : 1))
 
@@ -635,14 +553,20 @@ export function room(
     if (m instanceof MeshStandardNodeMaterial) applyBoardroomHaze(m)
   }
 
-  const { stone, marble, wall, fabric, bronze, ink, black, brass, ceiling } = p
+  const { stone, wall, fabric, bronze, ink, black, brass, ceiling } = p
   p.walnut.roughness = 0.92
   p.walnut.normalScale.setScalar(0.22)
   p.hide.normalScale.setScalar(0.22)
   p.stone.normalScale.setScalar(0.21)
   p.marble.normalScale.setScalar(0.1)
   p.marble.roughness = 0.35
-  p.fabric.roughness = 1
+  p.fabric.roughnessNode = float(1)
+
+  // Keep the polished credenza separate from the honed floor tiles.
+  const floor = applyBoardroomHaze(materials.marble(1.4, 0.91, 0xdbd1c4))
+  floor.normalScale.setScalar(0.1)
+  floor.roughnessNode = float(0.74)
+  floor.metalness = 0
 
   const R = rig(scene)
   const { box, panel, place, rod, frame } = R
@@ -662,7 +586,7 @@ export function room(
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 12; j++) {
       box(
-        marble,
+        floor,
         (i - 3.5) * 1.15,
         -0.018,
         -0.6 - j * 1.2,
@@ -737,12 +661,6 @@ export function room(
   box(brass, 4.412, 0.168, -9.01, 0.022, 0.019, 10.696)
   brassArt(R, p)
 
-  // Full-height insulated corner glazing. The mullions cast real sun shadows.
-  const glass = raw(0x7e99aa, 0.135, 0.15)
-  glass.opacity = 0.062
-  glass.transparent = true
-  glass.depthWrite = false
-  glass.side = DoubleSide
   const windowSpan = (width: number, count: number) => {
     const span = width / count
     box(ink, 0, 0.112, 0, width, 0.222, 0.215)
@@ -753,7 +671,7 @@ export function room(
       box(ink, x, 1.805, 0, 0.094, 3.58, 0.155)
       box(bronze, x, 1.806, 0.083, 0.058, 3.562, 0.021)
       box(black, x, 1.786, 0.096, 0.021, 3.477, 0.009)
-      if (i < count) panel(glass, x + 0.5 * span, 1.825, -0.033, span - 0.066, 3.174)
+      if (i < count) panel(cities.glass, x + 0.5 * span, 1.825, -0.033, span - 0.066, 3.174)
     }
     box(black, 0, 2.817, 0.007, width, 0.054, 0.112)
     box(bronze, 0, 2.81, 0.062, width, 0.037, 0.018)
@@ -805,7 +723,7 @@ export function room(
 
   const initialReflection =
     floorReflection ?? (typeof innerWidth === 'undefined' || innerWidth >= 840)
-  const gloss = createFloorGloss(scene, marble.normalMap, initialReflection)
+  const gloss = createFloorGloss(scene, floor.normalMap, initialReflection)
   gloss.mesh.scale.set(0.675, 1.068, 1)
   gloss.mesh.position.z = -7.216
   gloss.mesh.name = 'Boardroom stone reflection'
@@ -827,8 +745,7 @@ export function room(
 
   return {
     update(t: number) {
-      cities(t)
-      air(t)
+      cities.update(t)
     },
     setFloorReflection(enabled: boolean) {
       gloss.mesh.userData.floorGlossEnabled = enabled

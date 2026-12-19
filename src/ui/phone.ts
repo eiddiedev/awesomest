@@ -1,4 +1,5 @@
-import type { GameInfo } from '../game/simulation/model'
+import './styles/phone.css'
+import type { Startup } from '../game/simulation/startup'
 import type { DeviceApi } from './desktop'
 import { buildFeedSnapshot, buildPeople, formatOfferText, getAutoReply } from './phone/data'
 import { art, icon, type PersonId, signals } from './phone/icons'
@@ -10,6 +11,8 @@ import {
   navViews,
   type PhoneEvent,
   type PhonePost,
+  type PhoneSession,
+  type PhoneSocialDb,
   type ViewState,
 } from './phone/types'
 import {
@@ -23,17 +26,29 @@ import {
   tool,
 } from './phone/views'
 
+interface StartupPhone extends Pick<DeviceApi, 'open' | 'close' | 'sound'> {
+  s: Startup
+  db: PhoneSocialDb
+}
+
 // A local, simulated timeline. No accounts, network, or system clipboard involved.
-export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'): () => void {
+export function mountPhone(
+  root: HTMLElement,
+  api: DeviceApi | StartupPhone,
+  startView = 'home',
+): () => void {
   const s = api.s
-  const db = ensureSocialDb(s)
+  const db = 'db' in api ? api.db : ensureSocialDb(api.s)
+  const save = () => {
+    if ('save' in api) api.save()
+  }
   const people = buildPeople(s)
   const personIds = Object.keys(people) as PersonId[]
   const isPersonId = (id: string): id is PersonId => Object.hasOwn(people, id)
 
   let current: ViewState = createViewState(startView === 'compose' ? 'compose' : 'home')
   let stack: ViewState[] = []
-  let data: GameInfo = api.info()
+  let session: PhoneSession
   let events: PhoneEvent[] = []
   let timeline: PhonePost[] = []
   let cached: Record<string, PhonePost> = Object.create(null) as Record<string, PhonePost>
@@ -81,9 +96,8 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
 
   function makeContext(): PhoneRenderContext {
     return {
-      s,
+      ...session,
       db,
-      data,
       people,
       personIds,
       isPersonId,
@@ -100,8 +114,8 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
   }
 
   function seed(): void {
-    data = api.info()
-    const snapshot = buildFeedSnapshot(s, data, db, orderedMine())
+    session = 'info' in api ? { s: api.s, data: api.info() } : { s: api.s, data: null }
+    const snapshot = buildFeedSnapshot(session, db, orderedMine())
     timeline = snapshot.timeline
     cached = snapshot.cached
     events = snapshot.events
@@ -115,7 +129,9 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
       top +
       `<div class="xp-scroller">${body}</div>` +
       bottom +
-      (fab ? btn('compose', '发布新帖或融资预告', icon('plus'), 'xp-fab') : '')
+      (fab
+        ? btn('compose', session.data ? '发布新帖或融资预告' : '发布新帖', icon('plus'), 'xp-fab')
+        : '')
     if (current.name === 'compose') {
       const pubBtn = find<HTMLButtonElement>('[data-xp=publish]')
       if (pubBtn) pubBtn.disabled = !current.draft.trim()
@@ -177,7 +193,7 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
   function onNav(id: NavViewId): void {
     if (id === 'bell') {
       db.read.bell = s.date
-      api.save()
+      save()
     }
     if (id === current.name) {
       const sc = scroll()
@@ -200,7 +216,9 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
     if (!body) return
     const result = reply
       ? { ok: true, message: '回复已发送' }
-      : api.act(target ? 'pledge' : 'post', target || body)
+      : 'act' in api
+        ? api.act(target ? 'pledge' : 'post', target || body)
+        : { ok: true, message: '帖子已发送' }
     if (!result.ok) {
       say(result.message)
       return
@@ -212,11 +230,11 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
       pledge: target,
       reply,
       date: s.date,
-      metrics: [0, 0, 0, Math.max(1, Math.round(s.followers * 0.06))],
+      metrics: [0, 0, 0, Math.max(1, Math.round(people.me[3] * 0.06))],
     }
     if (reply) archive(cached[reply])
     db.mine.unshift(p)
-    api.save()
+    save()
     api.sound?.('news')
     if (reply) {
       const prev = stack.at(-1)
@@ -234,7 +252,7 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
     if (!db.chats[to]) db.chats[to] = []
     db.chats[to].push({ text, mine: true }, { text: getAutoReply(to, s, Boolean(post)) })
     db.read[to] = s.date
-    api.save()
+    save()
     if (current.name !== 'chat' || current.key !== to) {
       jump({ ...createViewState('chat', to), scroll: -1 })
     } else {
@@ -294,15 +312,16 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
         pick('profile:me', '个人资料', 'user') +
           pick('books', '书签', 'book') +
           pick('following', '正在关注', 'check') +
-          pick('compose', '发布融资预告', 'cash') +
-          pick('open:rank', '瘫坐指数总榜', 'stats') +
+          (session.data
+            ? pick('compose', '发布融资预告', 'cash') + pick('open:rank', '瘫坐指数总榜', 'stats')
+            : pick('open:finance', '公司财务', 'cash')) +
           (db.hidden.length ? pick('unhide', '恢复已隐藏的帖子', 'reply') : ''),
       )
       return
     }
     if (a === 'chat' && isPersonId(id)) {
       db.read[id] = s.date
-      api.save()
+      save()
       jump({ ...createViewState('chat', id), scroll: -1 })
       return
     }
@@ -328,12 +347,12 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
       find<HTMLTextAreaElement>('textarea')?.focus()
       return
     }
-    if (a === 'offer') {
+    if (a === 'offer' && session.data) {
       const target = Number(id)
       if (!v.pledge) v.original = v.draft
       v.pledge = v.pledge === target ? 0 : target
-      const matched = data.offers.find((o) => o.target === target)
-      v.draft = v.pledge && matched ? formatOfferText(s.model, matched) : (v.original ?? '')
+      const matched = session.data.offers.find((o) => o.target === target)
+      v.draft = v.pledge && matched ? formatOfferText(session.s.model, matched) : (v.original ?? '')
       v.scroll = scroll()?.scrollTop ?? 0
       draw()
       return
@@ -422,14 +441,24 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
           say('帖子已隐藏，可从主页菜单恢复')
         }
       }
-      api.save()
+      save()
       draw()
     }
   }
 
   function keydown(e: KeyboardEvent): void {
     e.stopPropagation()
-    if (e.isComposing) return
+    if (e.isComposing || e.defaultPrevented) return
+    if (
+      e.key.toLowerCase() === 'f' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+    ) {
+      if (!e.repeat) api.close()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       back()
@@ -468,7 +497,7 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
   }
 
   host.addEventListener('click', click)
-  host.addEventListener('keydown', keydown)
+  document.addEventListener('keydown', keydown)
   host.addEventListener('input', input)
   host.addEventListener('submit', (e) => {
     e.preventDefault()
@@ -480,6 +509,7 @@ export function mountPhone(root: HTMLElement, api: DeviceApi, startView = 'home'
   draw()
   return () => {
     destroyed = true
+    document.removeEventListener('keydown', keydown)
     clearTimeout(wait)
     host.remove()
   }

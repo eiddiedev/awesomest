@@ -6,6 +6,7 @@
       "**",
       "!!**/dist",
       "!!**/public/assets",
+      "!!**/public/materials",
       "!!**/assets-src",
       "!!**/docs",
       "!!**/pnpm-lock.yaml"

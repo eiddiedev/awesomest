@@ -1,10 +1,12 @@
+import { dateAt } from './simulation'
+
 // All prices in USD per million tokens. Raw benchmark values stay independent.
 export const versions: readonly (readonly [string, number, string])[] = [
-  ['Fable 5.2', 64.8, 'Anthropic'],
-  ['Gemini 4 Neon', 61.5, 'Google'],
-  ['Opus 5.5', 59.1, 'Anthropic'],
-  ['DeepSeek V4.1', 57.9, 'DeepSeek'],
-  ['Kimi K3', 55.8, 'Moonshot'],
+  ['北辰-1', 64.8, '北辰研究院'],
+  ['Echo', 61.5, '回声实验室'],
+  ['北辰 Mini', 59.1, '北辰研究院'],
+  ['飞梭', 57.9, '飞梭科技'],
+  ['青禾', 55.8, '青禾智能'],
 ]
 
 export interface CompetitorEntry {
@@ -22,14 +24,14 @@ export interface CompetitorEntry {
 }
 
 export const openingMarket = (): CompetitorEntry[] =>
-  versions.map(([name, score, org]) => ({ name, score, org, date: '2026-11-30', player: false }))
+  versions.map(([name, score, org]) => ({ name, score, org, date: dateAt(0), player: false }))
 
 const profiles: Record<string, readonly [number, number, number, number, number]> = {
-  Anthropic: [10, 72, 60, 85, 82],
-  Google: [7, 62, 56, 71, 71],
-  DeepSeek: [3.5, 62, 62, 72, 66],
-  Moonshot: [4, 64, 45, 71, 69],
-  OpenAI: [9, 70, 68, 82, 81],
+  北辰研究院: [10, 72, 60, 85, 82],
+  回声实验室: [7, 62, 56, 71, 71],
+  飞梭科技: [3.5, 62, 62, 72, 66],
+  青禾智能: [4, 64, 45, 71, 69],
+  星轨实验室: [9, 70, 68, 82, 81],
 }
 
 export const referencePrice = 8
@@ -224,7 +226,7 @@ export function rehearsal(state: RehearsalInput = {}): RehearsalSummary {
   const own: StandingEntry = {
     ...trial,
     name: state.model || 'CHAIR-2',
-    org: state.company || '折叠智能',
+    org: state.company ?? '',
     player: true,
     rank: 0,
     tied: false,

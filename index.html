@@ -9,10 +9,17 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='%23ffcf87'%3E%3Cpath d='M2 2h15v5H7v13H2zM10 10h16v5h-5v7h-6v-7h-5z'/%3E%3C/svg%3E"
     />
-    <title>震惊瘫坐模拟器　·　FOLD / 旧金山总部</title>
+    <title>震惊瘫坐模拟器</title>
   </head>
   <body>
-    <canvas id="world" aria-label="第一人称视角。WASD 移动，鼠标拖动转向，E 交互。"></canvas>
+    <dialog id="landscape" aria-label="请切换至横屏">
+      <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="17" width="36" height="22" rx="4"/>
+        <path d="M37 26v4M9 12Q17 1 30 9l4 3m-1-7 1 7-7 1"/>
+      </svg>
+      <p>请切换至横屏</p>
+    </dialog>
+    <canvas id="world" aria-label="第一人称视角。WASD 移动，鼠标拖动转向，E 进入下个月，C 打开电脑。"></canvas>
     <div id="edge"></div>
     <div id="hud"></div>
     <div id="hover"></div>
@@ -21,10 +28,23 @@
     <div id="film" hidden></div>
     <section id="boot">
       <div>
-        <small>F O L D　 /　 S A N　 F R A N C I S C O</small>
-        <h1>震惊瘫坐模拟器</h1>
-        <progress value="0" max="1"></progress>
-        <p id="loading">正在载入总部</p>
+        <small>在中关谷</small>
+        <h1>创办您的企业</h1>
+        <form id="founding" hidden autocomplete="off">
+          <label for="company">公司名称</label>
+          <span id="company-hint"></span>
+          <input id="company" type="text" required placeholder="给你的公司起个名字" aria-describedby="company-hint" spellcheck="false" enterkeyhint="go" />
+          <button id="create-company" type="submit" disabled>
+            创立公司
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12h16m-6-6 6 6-6 6"/>
+            </svg>
+          </button>
+        </form>
+        <section id="boot-status" hidden>
+          <progress value="0" max="1" aria-labelledby="loading"></progress>
+          <p id="loading" role="status">正在载入总部</p>
+        </section>
       </div>
     </section>
     <script type="module" src="/src/main.ts"></script>

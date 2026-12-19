@@ -211,7 +211,7 @@ export function mountFrontier(
     const oldScroll = host.querySelector<HTMLElement>('.fr-grid nav')?.scrollTop ?? 0
     const cursor = host.querySelector<HTMLInputElement>('.fr-search input')?.selectionStart ?? null
     host.innerHTML = `<div class="frontier"><div class="fr-sheet">
-   <header><div class="fr-mast"><strong>前沿日报</strong><div><b>The Frontier</b><small>SAN FRANCISCO</small></div></div>
+   <header><div class="fr-mast"><strong>前沿日报</strong><div><b>The Frontier</b><small>ZHONGGUANGU</small></div></div>
     <div class="fr-tabs">${option('read', '新闻', '', `aria-pressed="${!lab}" ${stories.length ? '' : 'disabled'}`)}${option('lab', '研究院', '', `aria-pressed="${lab}"`)}</div>
     <time>${issue}<small>${close ? '总部内参' : '独立样刊'}</small></time>
     ${close ? option('close', '×', 'fr-x', 'aria-label="关闭前沿日报"') : ''}</header>

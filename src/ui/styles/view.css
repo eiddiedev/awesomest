@@ -256,6 +256,122 @@ button:focus-visible {
   letter-spacing: 0.12em;
   margin: 10px 0 25px;
 }
+#boot.headquarters {
+  place-items: safe center start;
+  overflow: auto;
+  padding: 24px max(8vw, env(safe-area-inset-left));
+  background:
+    linear-gradient(90deg, #100e10fa, #100e10eb 32%, #100e10cc 46%, transparent 72%),
+    linear-gradient(0deg, #0c080e80, transparent 40%),
+    #100e10 url("../headquarters.jpg") 60% center / cover;
+}
+#boot.headquarters::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(90deg, black 40%, transparent 56%);
+}
+#boot.headquarters div {
+  position: relative;
+  width: min(82vw, clamp(300px, 34vw, 432px));
+}
+#boot.headquarters small {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11px;
+  letter-spacing: 0.29em;
+  color: #f1c78c;
+}
+#boot.headquarters small::before {
+  content: "";
+  width: 32px;
+  height: 2px;
+  background: currentColor;
+}
+#boot.headquarters h1 {
+  font-size: clamp(33px, 4vw, 53px);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  margin: 10px 0 clamp(26px, 6vh, 56px);
+  overflow-wrap: anywhere;
+}
+#founding {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 11px;
+}
+#founding label {
+  font-weight: 550;
+}
+#company-hint {
+  font-size: 12px;
+  color: #d4c5b1;
+  letter-spacing: 0.04em;
+}
+#company,
+#create-company {
+  grid-column: 1 / -1;
+  height: clamp(44px, 7.4vh, 56px);
+  padding: 0 18px;
+  border-radius: 7px;
+  font-size: 16px;
+}
+#company {
+  width: 100%;
+  min-width: 0;
+  background: #171516bf;
+  border: 1px solid #fff4;
+  color: inherit;
+  caret-color: #ffcf87;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#company::placeholder {
+  color: #bab3ad;
+}
+#company:focus {
+  outline: none;
+  border-color: #ecc789;
+  box-shadow: 0 0 0 3px #ecc78918;
+}
+#company[aria-invalid="true"] {
+  border-color: #ffa89b;
+}
+#founding:has([aria-invalid="true"]) #company-hint {
+  color: #ffa89b;
+}
+#create-company {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffd392;
+  color: #281c10;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+}
+#create-company:disabled {
+  background: #c6ad8b;
+  cursor: default;
+}
+#create-company:hover:enabled {
+  background: #ffe1b3;
+}
+@media (max-height: 480px) {
+  #boot.headquarters {
+    padding-block: 14px;
+  }
+  #boot.headquarters h1 {
+    font-size: 30px;
+    margin: 3px 0 16px;
+  }
+  #founding {
+    gap: 7px;
+  }
+}
 #boot progress {
   width: 100%;
   height: 3px;
@@ -587,4 +703,20 @@ button:focus-visible {
   .device-lost-banner {
     animation: none;
   }
+}
+
+#landscape {
+  background: transparent;
+  color: #ffda92;
+  text-align: center;
+  border: 0;
+  outline: none;
+}
+#landscape::backdrop {
+  background: #131b20;
+}
+#landscape p {
+  color: #fcf7ee;
+  font-size: 18px;
+  letter-spacing: 0.12em;
 }

@@ -454,7 +454,7 @@ function ranking(
   line(p, thin, 3, 44, 1042, 852, 1042)
   estimatePlot(p, s, n)
   fill(p, '#08111c', 0, 1535, 900, 65)
-  label(p, 'AI INDEX   /   SF', 44, 1570, 30, 620, muted)
+  label(p, 'AI INDEX   /   ZGG', 44, 1570, 30, 620, muted)
   label(p, s.date, 849, 1570, 32, 600, muted, 343, 'right')
 }
 

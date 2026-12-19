@@ -188,6 +188,21 @@ export const news: FrontierNewsItem[] = [
     impact: 'Claude 吸引了数论学者。投资人发来截图，问剩下的 32.8% 能不能在下季度做完。',
     prompt: '推演下一次抢发',
   },
+  {
+    date: '2018-12-01',
+    topic: 'robot',
+    field: '人工智能',
+    kind: '论文回顾',
+    org: '中关谷编辑部',
+    short: '重读《Attention Is All You Need》',
+    title: '一句话里的词，能不能同时看见彼此？',
+    report:
+      '去年，Vaswani 等人提出了 Transformer。翻译一句话时，模型可以用注意力机制直接联系相隔很远的两个词。论文还展示了这种架构的另一个好处，训练时能把更多计算并行起来。',
+    links: [['Attention Is All You Need · 2017', 'https://arxiv.org/abs/1706.03762']],
+    impact:
+      '中关谷的一家新公司已经租下了办公室。创始人想知道，机器读懂了「把左边那杯咖啡递给我」，能不能真的把杯子递过来？',
+    prompt: '去咖啡吧试一试',
+  },
 ]
 
 export const newsByDate = (day: string): FrontierNewsItem[] => news.filter((n) => n.date <= day)

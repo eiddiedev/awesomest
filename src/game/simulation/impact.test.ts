@@ -3,7 +3,7 @@ import { impact, originalTrial, rehearsal, type TrialParams, weights } from './i
 import { act, info, initial, publish } from './model'
 
 test('技术参考与瘫坐指数分开，提价、降价和舆论翻车分别结算', () => {
-  const s = initial()
+  const s = initial('Parallel')
   const before = structuredClone(s)
   const scenarios: [Partial<TrialParams>, number, number][] = [
     [{}, 68, 1],
@@ -13,6 +13,7 @@ test('技术参考与瘫坐指数分开，提价、降价和舆论翻车分别�
   ]
   for (const [trial, index, rank] of scenarios) {
     const t = rehearsal({ ...s, trial })
+    expect(t.org).toBe('Parallel')
     expect(t.intelligence).toBe(66)
     expect(t.index).toBe(index)
     expect(t.rank).toBe(rank)
@@ -21,6 +22,7 @@ test('技术参考与瘫坐指数分开，提价、降价和舆论翻车分别�
   }
   expect(s).toEqual(before)
   const q = info(s)
+  expect(q.board.find((v) => v.player)?.org).toBe('Parallel')
   expect(q.board.find((v) => v.player)?.index).toBe(64.1)
   expect(q.peak).toBe(64.8)
   expect(q.leader).toBe(65)
@@ -60,7 +62,7 @@ test('一位小数相同即并列，智能更高不破同分，后续名次跳�
 })
 
 test('在售模型随价格重排，技术预测保持，试算不改经营发布结果', () => {
-  const s = initial()
+  const s = initial('Parallel')
   const before = info(s)
   expect(act(s, 'price', 4).ok).toBe(true)
   expect(info(s).rank).toBe(1)

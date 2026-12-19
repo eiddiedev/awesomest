@@ -1,4 +1,5 @@
-import { funds, type GameInfo, type GameState } from '../../game/simulation/model'
+import { funds } from '../../game/simulation/model'
+import { dollars, monthLabel, runway } from '../../game/simulation/startup'
 import { buildChats } from './data'
 import {
   art,
@@ -18,6 +19,7 @@ import {
   type PersonTuple,
   type PhoneEvent,
   type PhonePost,
+  type PhoneSession,
   type PhoneSocialDb,
   type ViewState,
 } from './types'
@@ -37,10 +39,8 @@ export const empty = (title: string, text: string): string =>
 export const pick = (action: string, label: string, i: PathId): string =>
   btn(action, label, icon(i) + esc(label), 'xp-cell')
 
-export interface PhoneRenderContext {
-  s: GameState
+export type PhoneRenderContext = PhoneSession & {
   db: PhoneSocialDb
-  data: GameInfo
   people: Record<PersonId, PersonTuple>
   personIds: PersonId[]
   isPersonId: (id: string) => id is PersonId
@@ -212,7 +212,7 @@ export function renderSearchResults(ctx: PhoneRenderContext): string {
         btn(
           'tag:' + tag,
           tag,
-          `<div class="xp-main"><span class="xp-quiet">${i + 1} · ${categories[i]!} · 趋势</span><b>${tag}</b><span class="xp-quiet">${compact(counts[i]! + s.day * 82)} 帖子</span></div>${icon('chart')}`,
+          `<div class="xp-main"><span class="xp-quiet">${i + 1} · ${categories[i]!} · 趋势</span><b>${tag}</b><span class="xp-quiet">${compact(counts[i]! + ('day' in s ? s.day : Number(s.date.slice(5, 7))) * 82)} 帖子</span></div>${icon('chart')}`,
           'xp-cell',
         ),
       )
@@ -291,8 +291,8 @@ export function renderScreen(ctx: PhoneRenderContext): RenderedScreen {
     return `<div class="xp-banner">${art('', 0, '', id === 'fin')}</div>
    <div class="xp-profile"><div class="xp-bar">${h.ava(id, 'xp-big')}<div class="xp-utility">${tools}</div></div>
    ${h.name(id)}${h.handle(id)}<div class="xp-bio">${esc(people[id][2])}</div>
-   <div class="xp-quiet">San Francisco, CA</div>
-   <div style="margin-top:8px">${id === 'me' ? btn('following', '查看正在关注', '<b>' + db.follows.length + '</b> <span class="xp-quiet">正在关注</span>', 'xp-link') : ''}<b>${compact(id === 'me' ? s.followers : people[id][3])}</b> <span class="xp-quiet">关注者</span></div></div>
+   <div class="xp-quiet">${id === 'me' ? '中关谷' : 'San Francisco, CA'}</div>
+   <div style="margin-top:8px">${id === 'me' ? btn('following', '查看正在关注', '<b>' + db.follows.length + '</b> <span class="xp-quiet">正在关注</span>', 'xp-link') : ''}<b>${compact(people[id][3])}</b> <span class="xp-quiet">关注者</span></div></div>
    ${h.tabs(tabsList)}${h.rows(list, id === 'me' ? '这里等着你的第一条动态' : '暂无内容', '发布或互动之后，会显示在这里。')}`
   }
 
@@ -305,7 +305,7 @@ export function renderScreen(ctx: PhoneRenderContext): RenderedScreen {
    <textarea aria-label="${prompt}" maxlength="280" placeholder="${prompt}" ${locked ? 'readonly' : ''}>${esc(v.draft)}</textarea>
    <div class="xp-quiet" style="text-align:right"><span class="xp-length">${v.draft.length}</span> / 280</div>
    </div></div>`
-    if (reply) return form
+    if (reply || !data) return form
     return (
       form +
       `<div class="xp-options"><b>发布融资预告</b>
@@ -332,19 +332,19 @@ export function renderScreen(ctx: PhoneRenderContext): RenderedScreen {
     return ids
       .map(
         (id) =>
-          `<div class="xp-cell ${db.read[id] !== s.date ? 'xp-unread' : ''}" role="button" tabindex="0" data-xp="chat:${id}">${h.ava(id)}<div class="xp-main">${h.by(id, '')}<span class="xp-quiet xp-ellipsis">${esc(buildChats(id, s, data, db).slice(-1)[0]?.text ?? '')}</span></div></div>`,
+          `<div class="xp-cell ${db.read[id] !== s.date ? 'xp-unread' : ''}" role="button" tabindex="0" data-xp="chat:${id}">${h.ava(id)}<div class="xp-main">${h.by(id, '')}<span class="xp-quiet xp-ellipsis">${esc(buildChats(id, ctx, db).slice(-1)[0]?.text ?? '')}</span></div></div>`,
       )
       .join('')
   }
 
   const renderDm = (id: PersonId): string =>
     h.userRow(id) +
-    `<div class="xp-thread"><div class="xp-quiet" style="text-align:center">${esc(s.date)} · 旧金山</div>
-    ${buildChats(id, s, data, db)
+    `<div class="xp-thread"><div class="xp-quiet" style="text-align:center">${esc(s.date)} · 中关谷</div>
+    ${buildChats(id, ctx, db)
       .map((m) => `<div class="xp-bubble ${m.mine ? 'xp-mine' : ''}">${esc(m.text)}</div>`)
       .join('')}
-    ${id === 'fin' && !s.pledge ? pill('compose', '撰写融资预告', 'xp-primary') : ''}
-    ${id === 'dev' ? pill('open:lab', '查看训练中心', 'xp-outline') : ''}</div>`
+    ${id === 'fin' && data && !s.pledge ? pill('compose', '撰写融资预告', 'xp-primary') : ''}
+    ${id === 'dev' ? (data ? pill('open:lab', '查看训练中心', 'xp-outline') : pill('open:research', '查看科研', 'xp-outline')) : ''}</div>`
 
   switch (v.name) {
     case 'home':
@@ -363,6 +363,15 @@ export function renderScreen(ctx: PhoneRenderContext): RenderedScreen {
       break
     case 'grok':
       top = h.bar('Grok', tool('books', '书签', 'book'), false)
+      if (!data) {
+        body = `<div class="xp-title">${monthLabel(s.date)} · 公司简报</div>
+        <div class="xp-cell"><div class="xp-main"><b>${esc(s.company)}</b>
+        <p>账上还有 ${dollars(s.cash)}，按固定开支可维持 ${runway(s)} 个月。</p>
+        已点亮 ${s.researched.length} 项技术。本月算力${s.compute === 'none' ? '尚未租用' : s.compute === 'used' ? '已用完' : '可用'}。</div></div>
+        ${pick('open:research', '查看科研', 'star')}${pick('open:finance', '查看公司财务', 'cash')}${pick('compose', '起草新帖', 'plus')}`
+        fab = false
+        break
+      }
       body = `<div class="xp-title">${esc(s.date)} · 你的公司简报</div><div style="padding:12px var(--side) 22px;font-size:16px;line-height:1.6">
     ${esc(s.current)} 在瘫坐指数总榜排第 ${data.rank}。${esc(s.model)} 训练进度 ${Math.floor(s.progress)}%，预计智能指数 ${esc(data.range)}。<br><br>
     ${data.burn > 0 ? '按目前开销估算，现金还能维持约 ' + Math.max(0, Math.floor(s.cash / data.burn)) + ' 天。' : '按目前价格，运营收入已能覆盖每日支出。'}

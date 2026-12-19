@@ -9,7 +9,6 @@ export interface DebugOverlayDeps {
   quality: QualityManager
   assets: AssetManager
   getFloor: () => string
-  onSelectFloor: (floor: string) => void | Promise<void>
 }
 
 export class DebugOverlay {
@@ -65,19 +64,6 @@ export class DebugOverlay {
       qualityRow.append(btn)
     }
 
-    const floorRow = document.createElement('div')
-    floorRow.style.cssText = 'display:flex;gap:4px;margin-bottom:6px;'
-    for (const floor of ['36F', '32F', '8F', 'B3']) {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.textContent = floor
-      btn.style.cssText = this.buttonStyle(false)
-      btn.addEventListener('click', () => {
-        void deps.onSelectFloor(floor)
-      })
-      floorRow.append(btn)
-    }
-
     const backendBtn = document.createElement('button')
     backendBtn.type = 'button'
     backendBtn.textContent = deps.renderer.isWebGPU
@@ -95,7 +81,7 @@ export class DebugOverlay {
       location.href = url.toString()
     })
 
-    this.root.append(title, this.statsEl, qualityRow, floorRow, backendBtn)
+    this.root.append(title, this.statsEl, qualityRow, backendBtn)
     document.body.append(this.root)
     this.refresh()
     this.timer = window.setInterval(() => this.refresh(), 250)

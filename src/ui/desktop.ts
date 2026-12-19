@@ -73,6 +73,13 @@ const apps = {
     '#d4deed',
     '<rect x="2" y="4.5" width="20" height="17" rx="3"/><path d="M7 2v5m10-5v5M3 10h18M7 14h2m4 0h2m-8 4h2"/>',
   ],
+  map: [
+    '海湾地图',
+    '地图',
+    '#5ce1e6',
+    '#0e6c78',
+    '<path d="M9 18 2 21V6l7-3 6 3 7-3v15l-7 3-6-3ZM9 3v15M15 6v15"/>',
+  ],
   x: [
     'X 动态',
     '动态',
@@ -83,7 +90,7 @@ const apps = {
 } as const
 
 type AppId = keyof typeof apps
-type WindowAppId = Exclude<AppId, 'x'>
+type WindowAppId = Exclude<AppId, 'x' | 'map'>
 
 const paths: Record<string, string> = {
   brand: '<path fill="currentColor" stroke="none" d="M2 3h12v5H7v9H2zM9 10h13v5h-8v6H9Z"/>',
@@ -126,7 +133,8 @@ const ESC_MAP: Record<string, string> = {
 }
 const esc = (str: unknown): string => String(str ?? '').replace(/[&<>"']/g, (c) => ESC_MAP[c] ?? c)
 const keys = Object.keys(apps) as AppId[]
-const isWindowApp = (key: string): key is WindowAppId => key !== 'x' && Object.hasOwn(apps, key)
+const isWindowApp = (key: string): key is WindowAppId =>
+  key !== 'x' && key !== 'map' && Object.hasOwn(apps, key)
 
 const pillIcon = (key: AppId, day: number): string => {
   const [, , hi, lo] = apps[key]
@@ -310,7 +318,7 @@ function lab(s: GameState, n: GameInfo, api: DeviceApi): string {
 
 function finance(s: GameState, n: GameInfo): string {
   return `${heading('财务概览', action('open:board', '前往董事会' + ic('next', 14), 'os-text'))}
-  <div class="os-major"><span>现金余额 · 亿美元</span><strong>${funds(s.cash, 'number')}</strong><small class="${n.burn > 0 ? 'os-down' : 'os-up'}">每日净额 ${funds(-n.burn, 'full', true)}</small></div>
+  <div class="os-major"><span>现金余额 · 万美元</span><strong>${funds(s.cash, 'number')}</strong><small class="${n.burn > 0 ? 'os-down' : 'os-up'}">每日净额 ${funds(-n.burn, 'full', true)}</small></div>
   ${chart(s.history, 'cash', unit)}
   <div class="os-stats">${stat('每日收入', unit(n.income))}${stat('每日支出', unit(n.cost))}${stat('现金可维持', n.burn > 0 ? Math.floor(s.cash / n.burn) + ' 天' : '盈余')}</div>
   ${section('预告融资', `<span class="os-sub">创始人持股 ${fmt(s.shares)}%</span>`)}
@@ -335,7 +343,7 @@ function finance(s: GameState, n: GameInfo): string {
       .join('')}
     ${note('本轮只能选择一次。承诺会同步公开，智能指数未达标将损失信用。')}`
   }
-  ${section('收支记录', `<span class="os-sub">单位 · 亿美元</span>`)}
+  ${section('收支记录', `<span class="os-sub">单位 · 万美元</span>`)}
   ${
     s.ledger.length
       ? s.ledger
@@ -573,7 +581,7 @@ export function mountDesktop(root: HTMLElement, api: DeviceApi, startTab = 'lab'
     q('.os-dock').innerHTML = keys
       .map((key) => {
         const [name, label] = apps[key]
-        const isMuted = key !== 'x' && muted.has(key)
+        const isMuted = key !== 'x' && key !== 'map' && muted.has(key)
         return `<button type="button" class="os-dock-item${key === current ? ' os-active' : ''}${isMuted ? ' os-muted' : ''}" aria-label="${name}" data-do="app:${key}" title="${name}">${pillIcon(key, day)}<span>${label}</span></button>`
       })
       .join('')
@@ -620,6 +628,12 @@ export function mountDesktop(root: HTMLElement, api: DeviceApi, startTab = 'lab'
     const mapped = modes[rawKey] ?? rawKey
     if (mapped === 'x') {
       api.open('phone', 'home')
+      return
+    }
+    if (mapped === 'map') {
+      const mapUrl = new URL(location.href)
+      mapUrl.searchParams.set('mode', 'city')
+      location.assign(mapUrl)
       return
     }
     const nextKey: WindowAppId | '' = isWindowApp(mapped) ? mapped : ''

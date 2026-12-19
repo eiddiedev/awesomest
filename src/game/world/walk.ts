@@ -5,6 +5,7 @@ export type Point3 = [number, number, number]
 export type RectBounds = [number, number, number, number]
 
 export interface WalkableRoom {
+  hasLift?: boolean
   bounds: RectBounds
   obstacles: RectBounds[]
   height?: ((x: number, z: number) => number) | undefined
@@ -37,8 +38,8 @@ const length = (a: readonly [number, number], b: readonly [number, number]): num
   Math.hypot(a[0] - b[0], a[1] - b[1])
 
 export function walkable(room: WalkableRoom, x: number, z: number): boolean {
-  if (z > -0.31 && Math.abs(x) < 0.691 && z < 0.69) return true
-  if (z >= 0.584 && z <= 2.331 && Math.abs(x) <= 1.171) return true
+  if (room.hasLift !== false && z > -0.31 && Math.abs(x) < 0.691 && z < 0.69) return true
+  if (room.hasLift !== false && z >= 0.584 && z <= 2.331 && Math.abs(x) <= 1.171) return true
   const [left, right, back, front] = room.bounds
   if (x < left || x > right || z < back || z > front) return false
   return !room.obstacles.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)

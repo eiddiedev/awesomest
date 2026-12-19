@@ -1,4 +1,14 @@
-import { abs, float, reflector, texture, uv, vec2 } from 'three/tsl'
+import {
+  abs,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  reflector,
+  texture,
+  uv,
+  vec2,
+} from 'three/tsl'
 import { Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Scene, type Texture } from 'three/webgpu'
 
 export interface FloorGlossHandle {
@@ -7,31 +17,27 @@ export interface FloorGlossHandle {
 }
 
 /**
- * WebGPU & WebGL 2 compatible glossy wood/stone floor reflection using TSL reflector().
+ * Diffuse sheen on sealed floors. A coarse mip softens reflected fixtures and window frames.
  */
 export function createFloorGloss(
   scene: Scene,
   grainNormalMap: Texture | null,
   enabled = true,
 ): FloorGlossHandle {
-  const reflection = reflector({ resolutionScale: 0.45, bounces: false })
+  const reflection = reflector({ resolutionScale: 0.25, generateMipmaps: true, bounces: false })
   const material = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
   })
 
-  if (grainNormalMap) {
+  if (grainNormalMap && reflection.uvNode) {
     const grain = texture(grainNormalMap, uv().mul(4.25))
-    const perturb = grain.rg.sub(0.5).mul(vec2(0.016, 0.068))
-    if (reflection.uvNode) {
-      reflection.uvNode = reflection.uvNode.add(perturb)
-    }
-    material.colorNode = reflection.rgb
-    material.opacityNode = float(0.112).mul(float(0.87).add(abs(grain.g.sub(0.5)).mul(1.08)))
-  } else {
-    material.colorNode = reflection.rgb
-    material.opacityNode = float(0.11)
+    reflection.uvNode = reflection.uvNode.add(grain.rg.sub(0.5).mul(vec2(0.016, 0.068)))
   }
+  reflection.levelNode = float(3.2)
+  material.colorNode = reflection.rgb
+  const incidence = abs(normalView.dot(positionViewDirection))
+  material.opacityNode = mix(0.024, 0.004, incidence)
 
   const floorMesh = new Mesh(new PlaneGeometry(13.56, 13.55), material)
   floorMesh.renderOrder = -2

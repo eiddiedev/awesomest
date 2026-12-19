@@ -17,7 +17,7 @@ test('默认快进经过 2 日新闻，在掉榜、训练完成、对手提速�
     if (s.event) stops.push(day)
     if (day === 2) {
       expect(s.news[0]?.day).toBe(day)
-      expect(s.news[0]?.title).toMatch(/Gemini/)
+      expect(s.news[0]?.title).toMatch(/Echo/)
     }
     if (day === 10) expect(rank(s)).toBe(2)
     if (day === 11) expect(rank(s)).toBe(3)

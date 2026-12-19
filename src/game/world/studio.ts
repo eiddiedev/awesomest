@@ -15,9 +15,9 @@ import {
   Vector3,
 } from 'three/webgpu'
 import type { MaterialLibrary } from '../../engine/core/AssetManager'
-import { glyph, monitors, silk } from '../../ui/displays'
-import type { GameState } from '../simulation/model'
-import { base, cup, deskLamp, handset, keyboard, notepad } from './deskProps'
+import { silk } from '../../ui/displays'
+import { officeApps } from '../../ui/officeApps'
+import { base, cup, deskLamp, keyboard } from './deskProps'
 import {
   applyShadowScale,
   ball,
@@ -27,14 +27,11 @@ import {
   cyl,
   type DrawableCanvasTexture,
   flat,
-  getDefaultAnisotropy,
-  gradient,
   group,
   half,
   mesh,
   panel,
   rod,
-  seed,
   solid,
   tex,
 } from './geo'
@@ -67,77 +64,37 @@ export function label(
   return panel(root, flat(0xffffff, { map, transparent: true, depthWrite: false }), w, h, x, y, z)
 }
 
-function terminal(state: GameState): DrawableCanvasTexture {
+function terminal(company: string): DrawableCanvasTexture {
   const backdrop = silk()
-  const screenTex = tex(2432, 932, (p, w, h) => {
+  return tex(1800, 690, (p, w, h) => {
     p.drawImage(backdrop, 0, 0, w, h)
-    function text(
-      s: string,
-      x: number,
-      y: number,
-      size: number,
-      bold = 500,
-      color = '#edf8fc',
-    ): void {
-      p.font = `${bold} ${size}px${type}`
+    p.fillStyle = '#070e1ac9'
+    p.fillRect(0, 0, w, 64)
+    p.fillStyle = 'white'
+    p.font = '500 32px system-ui'
+    p.fillText(company, 40, 44, 1120)
+    p.fillText('中关谷', 1640, 44)
+    for (const [i, [, name, color, path]] of officeApps.entries()) {
+      p.save()
+      p.translate(460 + i * 240, 230)
       p.fillStyle = color
-      p.fillText(s, x, y)
+      p.beginPath()
+      p.roundRect(0, 0, 158, 158, 38)
+      p.fill()
+      p.fillStyle = 'white'
+      p.font = '500 34px system-ui'
+      p.textAlign = 'center'
+      p.fillText(name, 79, 214)
+      p.translate(27, 27)
+      p.scale(4.3, 4.3)
+      p.lineWidth = 1.75
+      p.lineJoin = 'round'
+      p.lineCap = 'round'
+      p.strokeStyle = 'white'
+      p.stroke(new Path2D(path))
+      p.restore()
     }
-    p.fillStyle = '#0c1521b0'
-    p.fillRect(0, 0, w, 61)
-    text('◩   FOLD   /   Studio', 47, 42, 28, 650)
-    text('文件         编辑         窗口         视图', 395, 42, 25)
-    text('SAN FRANCISCO       17:42     ◔', 1980, 42, 25, 600)
-    text('●    LIVE TRAINING     /     02', 172, 228, 32, 600, '#83e8c9')
-    text(state.model, 160, 418, 159, 660)
-    text('Transformer    ·    640 GPU    ·    40.0%', 173, 514, 40, 470, '#adbfcc')
-    p.fillStyle = '#ffffff31'
-    p.fillRect(172, 591, 850, 5)
-    p.fillStyle = '#98f5cd'
-    p.fillRect(172, 591, 340, 5)
-    p.fillStyle = '#061019cf'
-    p.beginPath()
-    p.roundRect(1300, 153, 961, 532, 28)
-    p.fill()
-    text('Loss', 1360, 234, 46, 560)
-    text('1.632', 2014, 234, 42, 600, '#b4f8e0')
-    const lossTicks = ['2.6', '2.3', '2.0', '1.7', '1.4'] as const
-    for (let j = 0; j < 5; j++) {
-      p.fillStyle = '#afc8ff24'
-      p.fillRect(1370, 316 + 66 * j, 799, 1.4)
-      text(lossTicks[j]!, 2182, 323 + 66 * j, 20, 500, '#99aabc')
-    }
-    const rand = seed(235)
-    p.beginPath()
-    for (let j = 0; j < 600; j++) {
-      const x = 1370 + j * 1.33
-      const y = 309 + 226 * (1 - Math.exp(-j / 191)) + Math.sin(j * 0.054) * 5 + (rand() - 0.5) * 32
-      if (j === 0) p.moveTo(x, y)
-      else p.lineTo(x, y)
-    }
-    p.lineWidth = 3
-    p.strokeStyle = '#97f2d2'
-    p.stroke()
-    p.lineTo(2169, 581)
-    p.lineTo(1370, 581)
-    p.fillStyle = gradient(p, 0, 300, 0, 583, '#64ead577', '#64ead505')
-    p.fill()
-    text(
-      '0         2k           4k           6k            8k           10k           12k           14k           16k',
-      1371,
-      623,
-      21,
-      500,
-      '#a3b2c4',
-    )
-    p.beginPath()
-    p.roundRect(700, 761, 1032, 139, 35)
-    p.fillStyle = '#425564b0'
-    p.fill()
-    for (let i = 0; i < 8; i++) glyph(p, i, 726 + i * 125, 781, 99, 1)
   })
-  screenTex.anisotropy = getDefaultAnisotropy()
-  return screenTex
 }
 
 function curved(
@@ -160,7 +117,7 @@ function curved(
   return mesh(g, geo, mat, x, y, z)
 }
 
-function screen(root: Object3D, state: GameState): void {
+function screen(root: Object3D, state: { company: string }): void {
   const g = group(root, 0, 0, -0.274, 'desktop')
   const casing = solid(0x303337, 0.36, 0.7)
   box(g, casing, 0.438, 0.018, 0.236, 0, 0.014, 0.078, 0.009)
@@ -177,9 +134,9 @@ function screen(root: Object3D, state: GameState): void {
   }
   b.end()
   curved(g, flat(0x090a0c), width - 0.004, H - 0.006, R, 0, 0.4, 0.019)
-  const o = curved(
+  curved(
     g,
-    flat(0xffffff, { map: terminal(state) }),
+    flat(0xffffff, { map: terminal(state.company) }),
     width - 0.024,
     H - 0.024,
     R,
@@ -187,7 +144,6 @@ function screen(root: Object3D, state: GameState): void {
     0.402,
     0.022,
   )
-  o.userData.wide = true
   box(g, ink, 0.231, 0.038, 0.059, 0, 0.691, 0.01, 0.016)
   ball(g, solid(0x102038, 0.15, 0.77), 0.011, 0.011, 0.007, 0, 0.692, 0.039)
   ball(g, flat(0x6fe7c5), 0.003, 0.003, 0.002, 0.034, 0.692, 0.04)
@@ -257,19 +213,17 @@ function executiveChair(room: Object3D, materials: MaterialLibrary, x: number, z
 export interface DeskHandle {
   chair: Group
   toggle: () => void
-  meter: (t: number) => void
   setShadowMapScale: (scale: number) => void
 }
 
 export function desk(
   scene: Object3D,
   materials: MaterialLibrary,
-  state: GameState,
+  state: { company: string },
   map: Texture,
   shadowMapScale = 1,
 ): DeskHandle {
   const area = group(scene, -1.05, 0, -9.25)
-  const { phone } = monitors(state)
   const surface = group(area, 0, 0.795, 0)
   const walnut = materials.walnut(1.25, 0.76, 0xcfb9a4)
   walnut.roughness = 0.925
@@ -299,15 +253,9 @@ export function desk(
   keyboard(set)
   base(set, -0.145, 0.03, 1.41, 2, 0.718, 0.03)
   base(set, 1.22, 0.025, 1.457, 0.38, 0.58, 1)
-  const book = group(surface, -0.52, 0.003, 0.036)
-  book.scale.setScalar(0.268)
-  notepad(book, map)
   const mug = group(surface, 0.291, 0, 0.046)
   mug.scale.setScalar(0.254)
   cup(mug, map)
-  const tel = group(surface, 0.353, 0, -0.08)
-  tel.scale.setScalar(0.237)
-  handset(tel, map, phone)
   base(surface, 0.77, 0.014, 0.123, 0.162, 0.163, 1)
   base(surface, 0, 0.01, -0.21, 0.47, 0.241, 0.016)
 
@@ -347,80 +295,8 @@ export function desk(
   return {
     chair,
     toggle,
-    meter: telemetry(surface),
     setShadowMapScale(scale: number) {
       if (lampSpot) applyShadowScale(lampSpot, 1024, 1024, scale)
     },
-  }
-}
-
-// Second panel on a pivot mount. The model index lives on the physical dry-erase board.
-function telemetry(root: Object3D): (t: number) => void {
-  const g = group(root, -1.027, 0.012, -0.137, 'desktop')
-  g.rotation.y = 0.449
-  const body = solid(0x202021, 0.41, 0.65)
-  box(g, body, 0.291, 0.019, 0.193, 0, 0.005, -0.029, 0.009)
-  box(g, chrome, 0.071, 0.46, 0.039, 0, 0.241, -0.061, 0.014)
-  cyl(g, body, 0.081, 0.086, 0, 0.394, -0.036).rotation.x = half
-  box(g, body, 0.407, 0.704, 0.038, 0, 0.415, 0, 0.014)
-  const vents = batch(g, new BoxGeometry(), ink)
-  for (let i = -14; i < 15; i++) vents.put(0.012 * i, 0.64, -0.021, 0.006, 0.105, 0.004)
-  vents.end()
-  const data = tex(780, 1376, (p, w, h) => {
-    p.fillStyle = gradient(p, 0, 0, w, h, '#0c141c', '#101921', '#081722')
-    p.fillRect(0, 0, w, h)
-    function put(
-      value: string,
-      x: number,
-      y: number,
-      n: number,
-      color = '#f8fff9',
-      weight = 530,
-    ): void {
-      p.font = `${weight} ${n}px ${type}`
-      p.fillStyle = color
-      p.fillText(value, x, y)
-    }
-    const light = '#71f4ce'
-    const dim = '#8da2b8'
-    const gold = '#efbf70'
-    const rand = seed(82)
-    put('◩   FOLD   /   Compute', 42, 66, 31)
-    put('●    B3', 619, 65, 27, light)
-    put('GPU CLUSTER', 43, 174, 28, dim)
-    put('1,024', 38, 289, 110)
-    put('ONLINE', 347, 284, 30, light)
-    for (let j = 0; j < 32; j++) {
-      for (let i = 0; i < 32; i++) {
-        p.fillStyle = j < 20 ? light : '#6a98dc'
-        p.globalAlpha = 0.24 + 0.7 * rand()
-        p.fillRect(44 + i * 21.6, 349 + j * 14.88, 17, 10.6)
-      }
-    }
-    p.globalAlpha = 1
-    put('■    TRAINING    640', 42, 895, 28, light)
-    put('■    INFERENCE    384', 409, 895, 28, '#7aa9fa')
-    put('LOAD   /   60 SEC', 42, 1022, 25, dim)
-    put('92.4 %', 567, 1022, 43, gold, 620)
-    for (let i = 0; i < 110; i++) {
-      const v = 82 + 33 * Math.sin(i / 7) + rand() * 57
-      p.fillStyle = i > 92 ? '#a16a36' : gold
-      p.fillRect(46 + 6.24 * i, 1229 - v, 4.2, v)
-    }
-    put('FOLD   /   WEST - 01', 42, 1322, 25, dim)
-    put('RUNNING', 574, 1322, 24, light)
-  })
-  panel(g, flat(0xffffff, { map: data }), 0.39, 0.688, 0, 0.415, 0.0202)
-  const band = panel(
-    g,
-    flat(0xbcfff2, { transparent: true, opacity: 0.27, depthWrite: false }),
-    0.35,
-    0.005,
-    0,
-    0.41,
-    0.0209,
-  )
-  return (t: number) => {
-    band.position.y = 0.585 - ((t * 0.104) % 0.233)
   }
 }

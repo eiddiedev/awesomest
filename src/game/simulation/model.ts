@@ -6,7 +6,7 @@ import {
   type TrialParams,
   versions,
 } from './impact'
-import { releases } from './simulation'
+import { dateAt, releases } from './simulation'
 
 export { versions }
 
@@ -22,18 +22,20 @@ export const diff = (a: string, b: string): number =>
 
 export const fmt = (n: number): string => Number(n.toFixed(1)).toLocaleString('en-US')
 
-export const ledgerDollars = (units: number): number => Math.round(units * 10_000_000)
+// Each simulation unit represents $2,500. Keep costs and funding on the same scale.
+const unitUSD = 2_500
+export const ledgerDollars = (units: number): number => Math.round(units * unitUSD)
 
 export function funds(
   units: number,
   format: 'full' | 'compact' | 'number' = 'full',
   signed = false,
 ): string {
-  const value = ledgerDollars(units) / 100_000_000
-  const number = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })
+  const value = ledgerDollars(units) / 10_000
+  const number = Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 3 })
   const prefix = value < 0 ? '−' : signed && value > 0 ? '+' : ''
-  if (format === 'compact') return `${prefix}$${number} 亿`
-  return `${prefix}${number}${format === 'number' ? '' : ' 亿美元'}`
+  if (format === 'compact') return `${prefix}$${number} 万`
+  return `${prefix}${number}${format === 'number' ? '' : ' 万美元'}`
 }
 
 export interface ReleaseMode {
@@ -229,16 +231,16 @@ export interface ActionResult {
   message: string
 }
 
-export function initial(company = '折叠智能', boost = ''): GameState {
+export function initial(company: string, boost = ''): GameState {
   const s: GameState = {
     version: 2,
     company,
     model: 'CHAIR-2',
     current: 'CHAIR-1',
     seq: 2,
-    date: '2026-12-01',
+    date: dateAt(1),
     day: 1,
-    cash: 420,
+    cash: 1_000_000 / unitUSD,
     trust: 73,
     users: 84,
     active: 265000,
@@ -263,14 +265,14 @@ export function initial(company = '折叠智能', boost = ''): GameState {
     social: {},
     competitors: openingMarket(),
     base: 63.2,
-    currentDate: '2026-11-19',
+    currentDate: dateAt(1),
     funded: false,
     event: '',
     posts: [],
     results: [],
     over: false,
-    goal: '2026-12-15',
-    next: '2026-12-23',
+    goal: dateAt(15),
+    next: dateAt(23),
     future: 0,
   }
   if (boost === 'research') s.arch++
@@ -281,7 +283,7 @@ export function initial(company = '折叠智能', boost = ''): GameState {
     title: '董事会',
     news: '请在 12 月 15 日前发布 CHAIR-2，保住现金，冲击全球第一。',
   })
-  s.ledger.push({ date: s.date, label: '期初可用资金', amount: s.cash })
+  s.ledger.push({ date: s.date, label: '创业启动资金', amount: s.cash })
   snapshot(s)
   return s
 }
@@ -502,12 +504,10 @@ export function day(s: GameState): void {
   const event = releases.find((i) => i.date === s.date)
   if (event) {
     note(s, event.name, event.score ? `${event.name} 上线 API，加入模拟总榜。` : event.news)
-    if (event.score) addModel(s, event.name, 'OpenAI', event.score)
-    if (event.name.startsWith('DeepSeek')) {
+    if (event.score) addModel(s, event.name, '星轨实验室', event.score)
+    if (event.faster) {
       if (s.plan !== 0) s.users = cap(s.users - 10)
-      pause.push(
-        s.plan === 0 ? '对手提速，服务优先保住了用户' : 'DeepSeek 提速不加价，满意度下降 10',
-      )
+      pause.push(s.plan === 0 ? '对手提速，服务优先保住了用户' : '飞梭提速不加价，满意度下降 10')
     }
   }
   if (s.date >= s.next) {
@@ -515,16 +515,11 @@ export function day(s: GameState): void {
     const f = k % 5
     const j = Math.floor(k / 5)
     const schedule: readonly (readonly [string, string])[] = [
-      ['OpenAI', `GPT-${(6.5 + j * 0.5).toFixed(1)}`],
-      [
-        'Anthropic',
-        j % 3 === 2
-          ? `Fable ${(5.3 + Math.floor(j / 3) * 0.2).toFixed(1)}`
-          : `Opus ${(5.6 + j * 0.2).toFixed(1)}`,
-      ],
-      ['DeepSeek', `DeepSeek V${5 + j}`],
-      ['Google', `Gemini ${5 + j}`],
-      ['Moonshot', `Kimi K${4 + j}`],
+      ['星轨实验室', `Astra-${2 + j}`],
+      ['北辰研究院', `北辰-${2 + j}`],
+      ['飞梭科技', `飞梭 ${2 + j}`],
+      ['回声实验室', `Echo ${2 + j}`],
+      ['青禾智能', `青禾 ${2 + j}`],
     ]
     const [org, name] = schedule[f]!
     const v = round(Math.max(q.peak, s.base) + 0.4 + ((k * 71 + 3) % 16) * 0.1)
@@ -629,7 +624,7 @@ export function publish(s: GameState, id: ReleaseMode['id']): PublishRecord | nu
   if (id !== 'quiet') {
     companyPost(
       s,
-      `${model} 今日上线。瘫坐指数 ${index.toFixed(1)}，模拟总榜第 ${rank}，智能指数 ${score.toFixed(1)}。\n\n${id === 'hall' ? '感谢来到旧金山现场的每一位朋友。' : 'API 已开放，欢迎来测。'} #模型榜`,
+      `${model} 今日上线。瘫坐指数 ${index.toFixed(1)}，模拟总榜第 ${rank}，智能指数 ${score.toFixed(1)}。\n\n${id === 'hall' ? '感谢来到中关谷现场的每一位朋友。' : 'API 已开放，欢迎来测。'} #模型榜`,
       audience,
       {
         pic: { model, rank, score: index.toFixed(1), intelligence: score.toFixed(1), night: true },

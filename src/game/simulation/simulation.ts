@@ -1,40 +1,39 @@
-export interface HistoricalRelease {
+export const dateAt = (d: number): string =>
+  new Date(Date.UTC(2018, 11, d)).toISOString().slice(0, 10)
+
+// Fictional competitors in the founding campaign.
+interface Release {
   date: string
   name: string
   news: string
   score?: number
-  source: string
+  faster?: boolean
 }
 
-export const releases: readonly HistoricalRelease[] = [
+export const releases: readonly Release[] = [
   {
-    date: '2026-12-02',
-    name: 'Gemini 4 Live',
-    news: 'Google 发布 Gemini 4 Live 和 Live Translate，语音赛道提速。',
-    source:
-      'https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/',
+    date: dateAt(2),
+    name: 'Echo Live',
+    news: '回声实验室开放实时翻译演示，语音赛道提速。',
   },
   {
-    date: '2026-12-11',
-    name: 'GPT-6.3 Astra',
-    news: 'GPT-6.3 Astra 上线 API，挤进榜单第二。',
+    date: dateAt(11),
+    name: 'Astra-1',
+    news: 'Astra-1 上线 API，挤进榜单第二。',
     score: 64,
-    source: 'https://help.openai.com/en/articles/9624314-model-release-notes',
   },
   {
-    date: '2026-12-14',
-    name: 'DeepSeek V4.1 Flash',
-    news: 'DeepSeek V4.1-Flash-1214 提速不加价。用户催你缩短等待时间。',
-    source: 'https://api-docs.deepseek.com/zh-cn/updates/',
+    date: dateAt(14),
+    name: '飞梭 Lite',
+    news: '飞梭 Lite 提速不加价。用户催你缩短等待时间。',
+    faster: true,
   },
 ]
 
-export const dateAt = (d: number): string =>
-  new Date(Date.UTC(2026, 11, d)).toISOString().slice(0, 10)
 export const pad = (n: number): string => String(n).padStart(2, '0')
 export const days = ['日', '一', '二', '三', '四', '五', '六'] as const
 export const week = (d: number): string => days[new Date(dateAt(d)).getUTCDay()] ?? '日'
-export const historyEnd = '2026-12-14'
+export const historyEnd = dateAt(14)
 
 export interface SimPlan {
   name: string
@@ -99,9 +98,9 @@ export interface SimBoardEntry {
 
 export function board(s: SimState): SimBoardEntry[] {
   const list: SimBoardEntry[] = [
-    { name: 'Fable 5.2', score: 64.8 },
-    { name: 'Gemini 4 Neon', score: 61.5 },
-    { name: 'Opus 5.5', score: 59.1 },
+    { name: '北辰-1', score: 64.8 },
+    { name: 'Echo', score: 61.5 },
+    { name: '北辰 Mini', score: 59.1 },
   ]
   for (const entry of releases) {
     if (entry.score && entry.date <= dateAt(s.day)) {
@@ -129,7 +128,7 @@ export const post = (s: SimState, pledge: number): void => {
   s.cash += amount
   s.news.unshift({
     day: s.day,
-    title: '折叠智能 · 置顶',
+    title: '公司公告 · 置顶',
     news: `这次至少 ${pledge} 分。融资到账 ${amount} 万。`,
   })
 }
@@ -152,7 +151,7 @@ export function step(s: SimState): void {
     if (item.score && rank(s) > prevRank) {
       reasons.push(`新模型入榜，你的名次从第 ${prevRank} 降至第 ${rank(s)}`)
     }
-    if (item.date === '2026-12-14') {
+    if (item.faster) {
       if (s.plan !== 0) s.users = cap(s.users - 10)
       reasons.push(
         s.plan === 0 ? '推理资源充足，扛住了对手的提速' : '对手提速不加价，用户满意度下降 10',

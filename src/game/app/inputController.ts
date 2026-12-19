@@ -1,30 +1,18 @@
 import { MathUtils, type PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu'
-import { type FloorId, floors } from '../world/lift'
-import type { FloorRoom, RoomSign } from '../world/types'
+import type { FloorRoom } from '../world/types'
 import type { PlayerController, Point2 } from '../world/walk'
-
-const DEVICES = ['lab', 'finance', 'price', 'rank', 'release', 'news', 'calendar', 'x'] as const
 
 const ACTION_NAMES: Readonly<Record<string, string>> = {
   desktop: '打开电脑',
-  phone: '查看 X',
-  calendar: '查看日历',
   lamp: '开关台灯',
-  lift: '去电梯',
-  sit: '坐到工位',
-  strategy: '查看战略白板',
-  rank: '查看模型榜',
+  sit: '坐下',
+  papers: '查看论文',
   espresso: '冲一杯咖啡',
-}
-
-// Module-level hover label map to avoid allocating a fresh object on every pointermove.
-const HOVER_LABELS: Readonly<Record<string, string>> = {
-  lab: '训练中心',
-  news: '邮件',
-  price: '定价',
-  finance: '财务',
-  release: '发布',
-  x: '查看 X',
+  lift: '开关电梯',
+  'floor-36F': '36F · CEO 办公室',
+  'floor-32F': '32F · 董事会议室',
+  'floor-8F': '8F · 发布会场',
+  'floor-B3': 'B3 · 算力中心',
 }
 
 const MOVEMENT_KEYS = new Set([
@@ -39,8 +27,6 @@ const MOVEMENT_KEYS = new Set([
   'arrowright',
 ])
 
-const FLOOR_KEYS = Object.keys(floors) as FloorId[]
-
 interface PointerTrack {
   x: number
   y: number
@@ -53,28 +39,18 @@ interface PointerTrack {
 export interface InputControllerDeps {
   canvas: HTMLCanvasElement
   nav: HTMLElement
-  film: HTMLElement
   pane: HTMLElement
   bubble: HTMLElement
   camera: PerspectiveCamera
   player: PlayerController
-  getRoom: () => FloorRoom | null
-  getLevel: () => FloorId
-  getMode: () => 'walk' | 'seat' | 'focus' | 'ride' | 'film'
-  isHidden: () => boolean
+  room: FloorRoom
+  isSeated: () => boolean
   isOverlayActive: () => boolean
-  inside: () => boolean
-  near: () => RoomSign | undefined
-  onSelect: (key?: string, view?: string) => void
+  onSelect: (key?: string) => void
   onCloseOverlay: () => void
-  onEndFilm: () => void
   onStand: () => void
-  onUnhide: () => void
   onWalk: (point: Point2) => void
-  onGoLift: () => void
-  onInteract: () => void
   onUnlockAudio: () => void
-  onPreviewNotice: () => void
 }
 
 export class InputController {
@@ -111,90 +87,43 @@ export class InputController {
   }
 
   private isBlocked(): boolean {
-    const mode = this.deps.getMode()
-    return !this.deps.getRoom() || this.deps.isOverlayActive() || mode === 'film' || mode === 'ride'
+    return this.deps.isOverlayActive()
   }
 
   private pick(x: number, y: number): string | undefined {
-    const room = this.deps.getRoom()
-    if (!room) return undefined
-    const { player: me } = this.deps
-    const inside = this.deps.inside()
+    const { room } = this.deps
     this.pointerNdc.set((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight)
     this.ray.setFromCamera(this.pointerNdc, this.deps.camera)
     const hits = this.ray.intersectObjects(room.targets ?? [], false)
-    for (const { object, uv } of hits) {
-      const id = String(object.userData.pick ?? '')
-      if (id.startsWith('floor-')) {
-        if (inside) return id.slice(6)
-        continue
-      }
-      if (id === 'lift' && inside) continue
-      if (object.userData.wide && uv && uv.y >= 0.062 && uv.y <= 0.193) {
-        const key = DEVICES[Math.floor((uv.x * 2432 - 713) / 125)]
-        if (key) return key
-      }
+    for (const { object } of hits) {
+      if (!object.visible) continue
+      const id = object.userData.pick
+      if (id === 'sit' && this.deps.isSeated()) continue
       if (ACTION_NAMES[id]) return id
-    }
-    if (this.deps.getMode() !== 'walk') return undefined
-    const a = this.deps.near()
-    if (a?.id === 'play') {
-      const d = this.ray.ray.distanceToPoint(this.hitPoint.set(a.point[0], a.point[1], a.point[2]))
-      if (
-        (this.deps.getLevel() === '32F' &&
-          this.ray.ray.direction.z < -0.37 &&
-          this.ray.ray.direction.y < 0.32) ||
-        d < 0.94
-      ) {
-        return 'play'
-      }
-    }
-    if (!inside && this.ray.ray.direction.z > 0) {
-      const t = -me.z / this.ray.ray.direction.z
-      if (
-        Math.abs(me.x + t * this.ray.ray.direction.x) < 1.02 &&
-        Math.abs(me.y + t * this.ray.ray.direction.y - 1.29) < 1.29
-      ) {
-        return 'lift'
-      }
     }
     return undefined
   }
 
   private clickWorld(x: number, y: number): void {
-    const room = this.deps.getRoom()
-    if (!room) return
-    if (this.deps.isHidden()) {
-      this.deps.onUnhide()
-      return
-    }
+    const { room } = this.deps
     const action = this.pick(x, y)
     if (action) {
       this.deps.onSelect(action)
       return
     }
-    const mode = this.deps.getMode()
-    if (mode === 'focus') {
-      this.deps.onStand()
-      return
-    }
-    if (mode !== 'walk') return
+    if (this.deps.isSeated()) return
     const { player: me } = this.deps
     this.ground.constant = 1.64 - me.y
     if (this.ray.ray.intersectPlane(this.ground, this.hitPoint)) {
       const [a, b, c] = room.bounds
       const X = MathUtils.clamp(this.hitPoint.x, a, b)
       const Z = MathUtils.clamp(this.hitPoint.z, c, -0.36)
-      if (this.hitPoint.z > 0 && Math.abs(this.hitPoint.x) < 1.45 && !this.deps.inside()) {
-        this.deps.onGoLift()
-        return
-      }
       if (Math.hypot(X - me.x, Z - me.z) > 0.08) this.deps.onWalk([X, Z])
     }
   }
 
   private bindEvents(): void {
-    const { canvas, nav, film, pane, bubble, player: me } = this.deps
+    const { canvas, nav, pane, bubble, player: me } = this.deps
 
     this.on(canvas, 'pointerdown', (ev) => {
       const e = ev as PointerEvent
@@ -212,7 +141,7 @@ export class InputController {
       if (
         e.pointerType === 'touch' &&
         p.x < innerWidth * 0.39 &&
-        this.deps.getMode() === 'walk' &&
+        !this.deps.isSeated() &&
         !this.touch
       ) {
         this.touch = p
@@ -246,23 +175,13 @@ export class InputController {
         const f =
           ((e.pointerType === 'touch' ? 2.42 : 2.59) * me.zoom) / Math.min(1040, innerHeight)
         me.turn((x - this.drag.x) * f, (y - this.drag.y) * f)
-        if (this.deps.getMode() === 'seat') me.yaw = MathUtils.clamp(me.yaw, -1.53, 1.53)
+        if (this.deps.isSeated()) me.yaw = MathUtils.clamp(me.yaw, -1.53, 1.53)
         this.drag.x = x
         this.drag.y = y
-      } else if (
-        !this.drag &&
-        !this.deps.isHidden() &&
-        e.pointerType === 'mouse' &&
-        performance.now() - this.tipTime > 45
-      ) {
+      } else if (!this.drag && e.pointerType === 'mouse' && performance.now() - this.tipTime > 45) {
         this.tipTime = performance.now()
         const id = this.pick(x, y)
-        const room = this.deps.getRoom()
-        bubble.textContent = id
-          ? id === 'play'
-            ? (room?.action?.name ?? '')
-            : ACTION_NAMES[id] || floors[id as FloorId] || HOVER_LABELS[id] || ''
-          : ''
+        bubble.textContent = id ? (ACTION_NAMES[id] ?? '') : ''
         bubble.style.left = `${Math.min(x + 15, innerWidth - 115)}px`
         bubble.style.top = `${Math.min(y + 15, innerHeight - 53)}px`
         canvas.style.cursor = id ? 'pointer' : 'grab'
@@ -315,66 +234,35 @@ export class InputController {
       this.deps.onSelect(el?.dataset.id)
     }
     this.on(nav, 'click', onButton)
-    this.on(film, 'click', onButton)
     this.on(pane, 'click', (e) => {
       if (e.target === pane) this.deps.onCloseOverlay()
     })
-    this.on(
-      pane,
-      'click',
-      (e) => {
-        const b = (e.target as Element | null)?.closest<HTMLElement>('[data-do],[data-xp]')
-        if (!b) return
-        if (
-          /^(ask:|confirm:|plan:|adjust:|open:advance|price$)/.test(b.dataset.do || '') ||
-          ['publish', 'send'].includes(b.dataset.xp || '')
-        ) {
-          e.stopPropagation()
-          this.deps.onPreviewNotice()
-        }
-      },
-      { capture: true },
-    )
     this.on(document, 'pointerdown', () => this.deps.onUnlockAudio(), { capture: true })
 
     this.on(window, 'keydown', (ev) => {
       const e = ev as KeyboardEvent
-      if (!this.deps.getRoom() || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       this.deps.onUnlockAudio()
       const key = e.key.toLowerCase()
-      const mode = this.deps.getMode()
+      if (key === 'e') {
+        if (!e.repeat) this.deps.onSelect('advance')
+        return
+      }
       if (key === 'escape') {
-        if (this.deps.isOverlayActive()) this.deps.onCloseOverlay()
-        else if (mode === 'film') this.deps.onEndFilm()
-        else if (this.deps.isHidden()) this.deps.onSelect('hide')
-        else if (mode === 'seat' || mode === 'focus') this.deps.onStand()
-        else if (mode === 'walk') me.stop()
+        if (this.isBlocked()) this.deps.onCloseOverlay()
+        else if (this.deps.isSeated()) this.deps.onStand()
+        else me.stop()
         return
       }
       if (this.isBlocked()) return
-      const level = this.deps.getLevel()
-      const inside = this.deps.inside()
       if (!e.repeat) {
-        if (key === 'i' && (level === '36F' || level === '8F') && !inside) {
-          return this.deps.onSelect('impact')
-        }
-        if (key === 'n' && level === '36F' && !inside) return this.deps.onSelect('press')
-        if (key === 'h') return this.deps.onSelect('hide')
-        if (key === 'e') return this.deps.onInteract()
-        if (key === '0') {
-          me.zoom = 1
-          return
-        }
-        if (level === '36F' && !inside && (key === 'c' || key === 'x')) {
-          return this.deps.onSelect(key === 'c' ? 'desktop' : 'phone')
-        }
-        if (inside && /^[1-4]$/.test(key)) {
-          return this.deps.onSelect(FLOOR_KEYS[Number(key) - 1])
-        }
+        if (key === 'c') return this.deps.onSelect('desktop')
+        if (key === 'f') return this.deps.onSelect('phone')
+        if (key === '0') me.zoom = 1
       }
       if (MOVEMENT_KEYS.has(key)) {
         e.preventDefault()
-        if (mode === 'seat' || mode === 'focus') this.deps.onStand()
+        if (this.deps.isSeated()) this.deps.onStand()
         me.keys.add(key)
       }
     })

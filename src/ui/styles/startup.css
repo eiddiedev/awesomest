@@ -1,0 +1,263 @@
+#hud .office-date {
+  gap: 12px;
+  background: #161514bb;
+  border: 1px solid #fff3;
+  padding: 10px 15px;
+  border-radius: 7px;
+  backdrop-filter: blur(16px);
+  font-size: 14px;
+  font-weight: 600;
+}
+.office-date svg {
+  color: #ffda96;
+}
+.office-date span {
+  padding-left: 12px;
+  border-left: 1px solid #fff3;
+  max-width: 32vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff1db;
+  font-weight: 450;
+}
+#surface.startup {
+  background: #0b0d13a8;
+  backdrop-filter: blur(5px);
+  padding: 3vmin;
+}
+.startup header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.startup h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.startup p {
+  line-height: 1.75;
+}
+.startup .dismiss {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+  margin-left: auto;
+}
+.insolvent {
+  text-align: center;
+}
+.insolvent h2 {
+  font-size: clamp(24px, 4vw, 42px);
+  margin: 14px 0;
+}
+.insolvent button {
+  border-radius: 6px;
+  padding: 12px 26px;
+  background: #ffda96;
+  color: #211709;
+}
+.workstation {
+  position: relative;
+  isolation: isolate;
+  width: min(1150px, 95vw);
+  height: min(780px, 93dvh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #ffffff47;
+  box-shadow: 0 22px 74px #0007;
+  background: #0c1828;
+}
+.workstation canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.workstation > header b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workstation > header {
+  background: #0d1524ab;
+  padding: 4px 12px 4px 20px;
+  border-bottom: 1px solid #ffffff21;
+}
+.workstation time {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 13px;
+}
+.workstation main {
+  flex: 1;
+  min-height: 0;
+  padding: 3vmin;
+  display: grid;
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
+}
+.launchers {
+  display: flex;
+  gap: clamp(16px, 5vw, 78px);
+}
+.launchers button {
+  padding: 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  font-size: clamp(13px, 1.7vw, 16px);
+  letter-spacing: 0.06em;
+  background: transparent;
+  text-shadow: 0 2px 8px #000;
+}
+.launchers span {
+  display: grid;
+  place-items: center;
+  width: clamp(62px, 9vw, 90px);
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: linear-gradient(150deg, #ffffff42, transparent 65%), var(--tint);
+  box-shadow:
+    inset 0 1px 2px #fff6,
+    0 8px 18px #0004;
+  transition: transform 0.15s;
+}
+.launchers button:hover span {
+  transform: translateY(-4px);
+}
+.launchers svg {
+  width: 55%;
+}
+.app-window {
+  color: #1c2938;
+  background: #f8fafb;
+  width: min(100%, 490px);
+  max-height: 100%;
+  overflow: auto;
+  border-radius: 14px;
+  padding: 0 clamp(20px, 3vw, 36px) 24px;
+  box-shadow: 0 16px 55px #0005;
+}
+.app-window header {
+  position: sticky;
+  top: 0;
+  background: #f8fafb;
+  justify-content: space-between;
+  padding: 15px 0;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #141f3317;
+}
+.app-window header button {
+  background: #e7edf3;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.app-window p,
+.app-window small {
+  color: #536579;
+}
+.app-window small {
+  font-size: 14px;
+}
+.balance {
+  display: block;
+  font-size: clamp(30px, 5vw, 46px);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-line {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #141f3317;
+  padding: 12px 0;
+}
+.workstation > header .dismiss {
+  margin: 0;
+}
+.startup .dismiss:hover {
+  background: #85858730;
+}
+.papers-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 91dvh;
+  width: min(960px, 94vw);
+  padding: 16px;
+  background: #cbd0cd;
+  color: #192432;
+  box-shadow: 0 20px 72px #0006;
+  border: 8px solid #52443b;
+}
+.papers-list header {
+  padding: 0 8px 10px;
+}
+.papers-list > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 13px;
+  overflow: auto;
+  padding: 4px;
+}
+.papers-list a {
+  padding: 18px;
+  text-decoration: none;
+  background: #fffdf6;
+  box-shadow: 0 3px 4px #0002;
+  color: inherit;
+}
+@media (min-width: 1000px) and (min-height: 600px) {
+  .papers-list {
+    width: min(1110px, 94vw);
+  }
+  .papers-list > div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .papers-list a {
+    padding: 15px;
+  }
+}
+.papers-list a:hover {
+  background: #fff4d7;
+}
+.papers-list small {
+  color: #636461;
+}
+.papers-list strong {
+  display: block;
+  font:
+    600 18px Georgia,
+    serif;
+  margin-top: 9px;
+}
+.papers-list p {
+  margin: 10px 0 0;
+  color: #335379;
+}
+@media (max-height: 480px) {
+  .workstation main {
+    padding: 6px;
+  }
+  .app-window {
+    padding-bottom: 6px;
+  }
+  .app-window header {
+    margin-bottom: 5px;
+    padding-block: 5px;
+  }
+  .balance {
+    font-size: 30px;
+  }
+  .ledger-line {
+    padding: 4px 0;
+  }
+  .app-window p {
+    margin: 6px 0;
+  }
+}

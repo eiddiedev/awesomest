@@ -49,7 +49,7 @@ function typeLed(
 ): void {
   const [phase, num, word] = frame
   const model = state.model || 'CHAIR-2'
-  const company = state.company || '折叠智能'
+  const company = state.company ?? ''
   const accent = '#bddaff'
 
   map.draw((p, w, h) => {
@@ -426,7 +426,7 @@ export function makeShow(
           caption = summary ? decisiveFactor(summary) : ''
           break
         default:
-          caption = '现场彩排　·　旧金山'
+          caption = '现场彩排　·　中关谷'
       }
     }
 

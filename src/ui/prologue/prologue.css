@@ -1,0 +1,117 @@
+#prologue {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #040609;
+  color: #fffaf2;
+  font-family: "Songti SC", STSong, "Noto Serif CJK SC", serif;
+}
+.opening-frame {
+  position: relative;
+  width: min(100vw, 200dvh);
+  container-type: inline-size;
+  isolation: isolate;
+}
+.opening-frame canvas {
+  display: block;
+  width: 100%;
+}
+.opening-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #010309db, #01030963 13%, transparent 26%),
+    radial-gradient(ellipse at center, transparent 57%, #02061236);
+  z-index: 1;
+  pointer-events: none;
+}
+.opening-frame p {
+  position: absolute;
+  bottom: 5.6%;
+  width: 92%;
+  margin: 0 4%;
+  text-align: center;
+  text-wrap: balance;
+  font-size: max(15px, 1.95cqw);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 1px 4px #000,
+    0 2px 12px #000;
+  z-index: 3;
+}
+.opening-location {
+  position: absolute;
+  top: 14%;
+  left: 7%;
+  font-size: max(14px, 1.75cqw);
+  letter-spacing: 0.15em;
+  font-weight: 600;
+  text-shadow:
+    0 1px 6px #000,
+    0 0 18px #000;
+  z-index: 2;
+}
+.opening-location:not(:empty)::before {
+  content: "";
+  display: block;
+  width: 2.75em;
+  height: 2px;
+  margin-bottom: 0.65em;
+  background: #ffd797;
+  box-shadow: 0 1px 8px #120e0c94;
+}
+.opening-sign {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#090f19b8, #100e12f7);
+  display: flex;
+  gap: 1.6cqw;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 2;
+}
+.opening-sign strong {
+  text-align: center;
+  max-width: 91%;
+  overflow-wrap: anywhere;
+  font-size: 5cqw;
+  letter-spacing: 0.08em;
+  color: #ffdfaa;
+  text-shadow: 0 2px 20px #e4a15e22;
+}
+.opening-sign small {
+  border-top: 1px solid #ffdfaa80;
+  padding: 1.25em 2em 0;
+  font: 500 max(12px, 1.26cqw) system-ui;
+  letter-spacing: 0.24em;
+}
+#prologue nav {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  gap: 8px;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+}
+#prologue button {
+  padding: 0 10px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  background: #060b1394;
+  box-shadow: inset 0 0 0 1px #fff2;
+  font: 500 13px system-ui;
+}
+#prologue button:hover,
+#prologue button:focus-visible {
+  background: #090b13ed;
+}

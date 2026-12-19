@@ -5,7 +5,6 @@ import {
   Color,
   DoubleSide,
   Float32BufferAttribute,
-  Group,
   Mesh,
   MeshBasicNodeMaterial,
   MeshStandardNodeMaterial,
@@ -15,7 +14,6 @@ import {
 } from 'three/webgpu'
 import {
   createCoolingFluidMaterial,
-  createDatacenterDustMesh,
   createDatacenterFloorMaterial,
   createLightConeMaterial,
   createRackMaterial,
@@ -335,19 +333,12 @@ export function floorSurface(
 
 export type VolumeSlice = readonly [number, number, number, number, number, number, number, number]
 
-export function atmosphere(
-  slices: VolumeSlice[],
-  time: UniformNode<'float'>,
-  rand: () => number,
-): Group {
-  const grp = new Group()
+export function atmosphere(slices: VolumeSlice[]): Mesh {
   const p: number[] = []
   const norms: number[] = []
   const col: number[] = []
   const uvCoords: number[] = []
   const indices: number[] = []
-  const grains: number[] = []
-  const tints: number[] = []
 
   for (const [x, y, z, dx, dy, dz, tone, power] of slices) {
     const c = new Color(tone).multiplyScalar(power)
@@ -369,14 +360,6 @@ export function atmosphere(
       const n = start + i * 2
       if (i < nSeg) indices.push(n, n + 1, n + 2, n + 1, n + 3, n + 2)
     }
-    for (let i = 0; i < 473; i++) {
-      const t = rand()
-      const a = rand() * Math.PI * 2
-      const r = Math.sqrt(rand()) * (1.17 + 0.82 * t)
-      grains.push(x + dx * t + r * Math.cos(a), y + dy * t, z + dz * t + r * Math.sin(a) * 1.41)
-      const k = (1 - t) * rand() * 1.56
-      tints.push(c.r * k, c.g * k, c.b * k)
-    }
   }
 
   const g = new BufferGeometry()
@@ -386,7 +369,5 @@ export function atmosphere(
   g.setAttribute('uv', new Float32BufferAttribute(uvCoords, 2))
   g.setIndex(indices)
 
-  grp.add(new Mesh(g, createLightConeMaterial()))
-  grp.add(createDatacenterDustMesh(grains, tints, time))
-  return grp
+  return new Mesh(g, createLightConeMaterial())
 }

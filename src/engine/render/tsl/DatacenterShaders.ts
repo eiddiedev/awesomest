@@ -1,9 +1,6 @@
 import {
   abs,
-  attribute,
   cameraPosition,
-  cameraProjectionMatrix,
-  cameraViewMatrix,
   cos,
   dot,
   exp,
@@ -17,10 +14,8 @@ import {
   min,
   mix,
   mod,
-  modelWorldMatrix,
   normalize,
   normalLocal,
-  positionGeometry,
   positionLocal,
   positionWorld,
   pow,
@@ -33,18 +28,13 @@ import {
   varying,
   vec2,
   vec3,
-  vec4,
   vertexColor,
 } from 'three/tsl'
 import {
   AdditiveBlending,
   DoubleSide,
-  InstancedBufferAttribute,
-  InstancedMesh,
   MeshBasicNodeMaterial,
   MeshStandardNodeMaterial,
-  Object3D,
-  PlaneGeometry,
   type Texture,
   type UniformNode,
 } from 'three/webgpu'
@@ -237,53 +227,4 @@ export function createLightConeMaterial(): MeshBasicNodeMaterial {
   mat.opacityNode = float(1.0)
 
   return mat
-}
-
-/**
- * Instanced floating dust motes inside B3 volumetric light cones.
- */
-export function createDatacenterDustMesh(
-  positions: number[],
-  colors: number[],
-  timeUniform: UniformNode<'float'>,
-): InstancedMesh {
-  const count = Math.floor(positions.length / 3)
-  const geo = new PlaneGeometry(1, 1)
-  geo.setAttribute('aOrigin', new InstancedBufferAttribute(new Float32Array(positions), 3))
-  geo.setAttribute('aTint', new InstancedBufferAttribute(new Float32Array(colors), 3))
-
-  const aOrigin = attribute<'vec3'>('aOrigin', 'vec3')
-  const aTint = attribute<'vec3'>('aTint', 'vec3')
-  const vColor = varying(vec3(0.0), 'vDcDustColor')
-
-  const mat = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  })
-
-  mat.vertexNode = Fn(() => {
-    const p = vec3(
-      aOrigin.x.add(sin(timeUniform.mul(0.51).add(aOrigin.y.mul(1.4)).add(aOrigin.z)).mul(0.151)),
-      aOrigin.y.add(sin(timeUniform.mul(0.64).add(aOrigin.x.mul(8.0))).mul(0.211)),
-      aOrigin.z,
-    )
-    vColor.assign(
-      aTint.mul(float(0.38).add(sin(aOrigin.z.mul(2.0).add(timeUniform.mul(0.633))).mul(0.324))),
-    )
-    const viewPos = cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(p, 1.0))).toVar()
-    viewPos.xy.addAssign(positionGeometry.xy.mul(0.018))
-    return cameraProjectionMatrix.mul(viewPos)
-  })()
-
-  mat.colorNode = vColor
-  mat.opacityNode = Fn(() => float(1.0).sub(smoothstep(0.2, 0.5, length(uv().sub(0.5)))))()
-
-  const mesh = new InstancedMesh(geo, mat, count)
-  const identity = new Object3D()
-  identity.updateMatrix()
-  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, identity.matrix)
-  mesh.frustumCulled = false
-  mesh.raycast = () => {}
-  return mesh
 }

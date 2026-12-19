@@ -32,9 +32,11 @@ test('数学题库包含可查的题目、背景、题图和一百条独立分�
   expect(endings.size).toBe(100)
 })
 
-test('新闻日期倒序，十篇报道都可转入对应课题，开局只展示七篇', () => {
-  expect(news.length).toBe(10)
-  expect(news.filter((n) => n.date <= '2026-12-01').length).toBe(7)
+test('新闻日期倒序，每篇都可转入对应课题，2018 年开局可重读论文', () => {
+  expect(news.length).toBe(11)
+  expect(news.filter((n) => n.date <= '2018-12-01').map((n) => n.short)).toEqual([
+    '重读《Attention Is All You Need》',
+  ])
   for (const [i, n] of news.entries()) {
     expect(!i || news[i - 1]!.date >= n.date).toBe(true)
     expect(Boolean(n.links.length && projects[n.topic])).toBe(true)

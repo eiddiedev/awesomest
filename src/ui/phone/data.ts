@@ -1,17 +1,26 @@
 import type { GameInfo, GameState, PledgeOffer } from '../../game/simulation/model'
+import { monthLabel, openingDate, type Startup, technologies } from '../../game/simulation/startup'
 import type { PersonId } from './icons'
 import type {
   ChatMessage,
   PersonTuple,
   PhoneEvent,
   PhonePost,
+  PhoneSession,
   PhoneSocialDb,
+  PhoneState,
   PostPic,
 } from './types'
 
-export function buildPeople(s: GameState): Record<PersonId, PersonTuple> {
+export function buildPeople(s: PhoneState): Record<PersonId, PersonTuple> {
   return {
-    me: [s.company, 'founder_sf', '我们在旧金山训练下一代通用模型。', s.followers, 1],
+    me: [
+      s.company,
+      'founder_zgg',
+      '我们在中关谷训练下一代通用模型。',
+      'followers' in s ? s.followers : 0,
+      1,
+    ],
     lab: [
       'AI Index',
       'ai_index',
@@ -21,7 +30,7 @@ export function buildPeople(s: GameState): Record<PersonId, PersonTuple> {
     ],
     tip: ['重置哥', 'tibo_reset', '今天给大家重置了吗？', 68100, 1],
     fin: ['Mission Capital', 'mission_vc', '早期投资。San Francisco, CA', 38050, 1],
-    leak: ['湾区小道消息', 'SF_leaks', '公司的保密协议保护不了咖啡馆里的对话。', 98220, 1],
+    leak: ['中关谷小道消息', 'ZGG_leaks', '公司的保密协议保护不了咖啡馆里的对话。', 98220, 1],
     dev: ['Token 水管工', 'pipe_dev', 'Python / CUDA / 偶尔修一下集群。', 6304, 0],
     gong: ['GPU 倒爷', 'rentgpu', '有卡找我，电费自理。', 7031, 0],
     cafe: ['咖啡续杯中', 'latte_sf', '独立开发者。正在跟凌晨三点的 429 和解。', 1172, 0],
@@ -41,15 +50,8 @@ export interface FeedSnapshot {
   events: PhoneEvent[]
 }
 
-export function buildFeedSnapshot(
-  s: GameState,
-  data: GameInfo,
-  db: PhoneSocialDb,
-  orderedMine: PhonePost[],
-): FeedSnapshot {
-  const best = data.board[0]!
-  const player = data.board.find((i) => i.player) || best
-  const fixed = (
+function postFactory(s: PhoneState) {
+  return (
     id: string,
     user: PersonId,
     age: string,
@@ -58,30 +60,11 @@ export function buildFeedSnapshot(
     pic: PostPic | null,
     comment = '',
   ): PhonePost => ({ id, user, age, body, metrics, pic, date: s.date, comment })
-  const fresh = s.news.find(
-    (o) => o.date === s.date && !/董事|财务|融资|推文|训练计划|承诺/.test(o.title),
-  )
-  const upset = data.board.findIndex((item, i) => {
-    const next = data.board[i + 1]
-    return Boolean(next && item.index > next.index && item.intelligence < next.intelligence)
-  })
-  const ahead = upset >= 0 ? data.board[upset] : undefined
-  const behind = upset >= 0 ? data.board[upset + 1] : undefined
-  const aside =
-    !ahead || !behind
-      ? `听说 ${s.company} 还有新东西没发？👀`
-      : `${ahead.name} 的智能指数比 ${behind.name} 低，瘫坐指数却高了 ${(ahead.index - behind.index).toFixed(1)} 点。`
-  const topLine = `${best.name} 以瘫坐指数 ${best.index.toFixed(1)} ${best.tied ? '并列第一' : '领跑'}${player === best ? '。' : `，${s.current} 在总榜${player.tied ? '并列' : ''}第 ${player.rank}。`}`
-  const headline = fixed(
-    'pulse' + s.day,
-    'lab',
-    '3分钟',
-    fresh ? `${fresh.news}\n\n${topLine} #模型榜` : `${topLine}\n\n${aside} #模型榜`,
-    [36, 127, 845, 56880],
-    { model: best.name, rank: best.rank, score: best.index.toFixed(1) },
-    '卷完跑分，能不能顺手把首字延迟也卷一下？',
-  )
-  const circle: PhonePost[] = [
+}
+
+function communityPosts(s: PhoneState): PhonePost[] {
+  const fixed = postFactory(s)
+  return [
     fixed(
       'reset',
       'tip',
@@ -95,7 +78,7 @@ export function buildFeedSnapshot(
       'gpu',
       'gong',
       '31分钟',
-      `刚接了个${s.gpu} 张卡的询价。客户说预算不够，能不能买一张，然后多开。 #算力`,
+      `刚接了个${'gpu' in s ? s.gpu : 1024} 张卡的询价。客户说预算不够，能不能买一张，然后多开。 #算力`,
       [88, 149, 1261, 98230],
       null,
       '不装驱动，大家就都有卡用了。',
@@ -113,7 +96,7 @@ export function buildFeedSnapshot(
       'seat',
       'leak',
       '1小时',
-      `在 SoMa 看到 ${s.company} 一口气订了 20 把人体工学椅。\n\n到底是谁准备瘫坐？ #震惊瘫坐`,
+      `在中关谷看到 ${s.company} 一口气订了 20 把人体工学椅。\n\n到底是谁准备瘫坐？ #震惊瘫坐`,
       [61, 180, 2325, 172340],
       null,
       '我作证，椅背能直接放平。',
@@ -122,7 +105,7 @@ export function buildFeedSnapshot(
       'cheap',
       'cafe',
       '2小时',
-      `今天的 API 账单。${s.current} 每百万 token ${s.price} 美元。\n\n我只想改个按钮颜色，它重写了整个项目。 #价格战`,
+      `今天的 API 账单。${'current' in s ? s.current + ' 每百万 token ' + s.price + ' 美元。' : '比办公室的电费还高。'}\n\n我只想改个按钮颜色，它重写了整个项目。 #价格战`,
       [89, 376, 3201, 203489],
       null,
       '它还顺手给我改了公司名称。',
@@ -155,6 +138,63 @@ export function buildFeedSnapshot(
       '暂停一下，我先发。',
     ),
   ]
+}
+
+function startupFeed(s: Startup) {
+  const tech = technologies.find((item) => item.id === s.researched.at(-1))
+  const headline = postFactory(s)(
+    `pulse${s.date}-${s.researched.length}`,
+    'lab',
+    '3分钟',
+    tech
+      ? `中关谷研发动态 · ${monthLabel(s.date)}\n\n${s.company} 已完成「${tech.name}」研究，下一步会做什么？ #模型榜`
+      : `中关谷 · ${monthLabel(s.date)}\n\n本月的 #模型榜 已更新。有人试过 ${s.company} 的模型吗？`,
+    [36, 127, 845, 56880],
+    null,
+  )
+  const feed = communityPosts(s)
+  const month = (new Date(s.date).getUTCMonth() - new Date(openingDate).getUTCMonth() + 12) % 12
+  const start = month % feed.length
+  const events: PhoneEvent[] = [
+    ['lab', '发布了中关谷本月动态。', `detail:${headline.id}`],
+    ['leak', `在帖子中提到了 ${s.company}。`, 'detail:seat'],
+    ['fin', '发来了一条私信。', 'chat:fin'],
+  ]
+  return {
+    headline,
+    feed: feed.slice(start).concat(feed.slice(0, start)),
+    events,
+  }
+}
+
+function modelFeed(s: GameState, data: GameInfo) {
+  const best = data.board[0]!
+  const player = data.board.find((i) => i.player) || best
+  const fixed = postFactory(s)
+  const fresh = s.news.find(
+    (o) => o.date === s.date && !/董事|财务|融资|推文|训练计划|承诺/.test(o.title),
+  )
+  const upset = data.board.findIndex((item, i) => {
+    const next = data.board[i + 1]
+    return Boolean(next && item.index > next.index && item.intelligence < next.intelligence)
+  })
+  const ahead = upset >= 0 ? data.board[upset] : undefined
+  const behind = upset >= 0 ? data.board[upset + 1] : undefined
+  const aside =
+    !ahead || !behind
+      ? `听说 ${s.company} 还有新东西没发？👀`
+      : `${ahead.name} 的智能指数比 ${behind.name} 低，瘫坐指数却高了 ${(ahead.index - behind.index).toFixed(1)} 点。`
+  const topLine = `${best.name} 以瘫坐指数 ${best.index.toFixed(1)} ${best.tied ? '并列第一' : '领跑'}${player === best ? '。' : `，${s.current} 在总榜${player.tied ? '并列' : ''}第 ${player.rank}。`}`
+  const headline = fixed(
+    'pulse' + s.day,
+    'lab',
+    '3分钟',
+    fresh ? `${fresh.news}\n\n${topLine} #模型榜` : `${topLine}\n\n${aside} #模型榜`,
+    [36, 127, 845, 56880],
+    { model: best.name, rank: best.rank, score: best.index.toFixed(1) },
+    '卷完跑分，能不能顺手把首字延迟也卷一下？',
+  )
+  const circle = communityPosts(s)
   const start = (s.day - 1) % circle.length
   const newsPosts: PhonePost[] = s.news
     .filter((n) => n !== fresh && !/董事|财务|融资|承诺|公司注册/.test(n.title))
@@ -183,10 +223,6 @@ export function buildFeedSnapshot(
     )
   }
   feed.splice(3, 0, ...newsPosts)
-  const pinned = orderedMine.filter((p) => p.date === s.date)
-  const timeline = [...pinned, headline, ...feed, ...orderedMine.filter((p) => p.date !== s.date)]
-  const cached: Record<string, PhonePost> = Object.create(null) as Record<string, PhonePost>
-  for (const p of [...Object.values(db.archive), ...db.mine, ...timeline]) cached[p.id] = p
   const events: PhoneEvent[] = [
     [
       'lab',
@@ -200,28 +236,48 @@ export function buildFeedSnapshot(
       'chat:fin',
     ],
   ]
+  return { headline, feed, events }
+}
+
+export function buildFeedSnapshot(
+  session: PhoneSession,
+  db: PhoneSocialDb,
+  orderedMine: PhonePost[],
+): FeedSnapshot {
+  const { s, data } = session
+  const { headline, feed, events } = data ? modelFeed(s, data) : startupFeed(s)
+  const pinned = orderedMine.filter((p) => p.date === s.date)
+  const timeline = [...pinned, headline, ...feed, ...orderedMine.filter((p) => p.date !== s.date)]
+  const cached: Record<string, PhonePost> = Object.create(null) as Record<string, PhonePost>
+  for (const p of [...Object.values(db.archive), ...db.mine, ...timeline]) cached[p.id] = p
   return { timeline, cached, events }
 }
 
-export function buildChats(
-  id: PersonId,
-  s: GameState,
-  data: GameInfo,
-  db: PhoneSocialDb,
-): ChatMessage[] {
-  const greet: Partial<Record<PersonId, string>> = {
-    fin: s.pledge
-      ? `董事会记下了，智能指数至少 ${s.pledge} 分。发布会见。`
-      : `我们有两档融资方案。公开承诺智能指数达到 ${data.offers.map((o) => o.target).join(' 或 ')} 分，发布预告就能打款。`,
-    dev: `训练到 ${Math.floor(s.progress)}% 了。按现在的速度，${data.due} 就能跑完。`,
-  }
+export function buildChats(id: PersonId, session: PhoneSession, db: PhoneSocialDb): ChatMessage[] {
+  const { s, data } = session
+  const greet: Partial<Record<PersonId, string>> = !data
+    ? {
+        fin: '你好，我们在关注中关谷的创业团队。你们最近在研究什么？',
+        dev: '租来的算力月底就到期，记得在电脑上安排本月的科研。',
+      }
+    : {
+        fin: s.pledge
+          ? `董事会记下了，智能指数至少 ${s.pledge} 分。发布会见。`
+          : `我们有两档融资方案。公开承诺智能指数达到 ${data.offers.map((o) => o.target).join(' 或 ')} 分，发布预告就能打款。`,
+        dev: `训练到 ${Math.floor(s.progress)}% 了。按现在的速度，${data.due} 就能跑完。`,
+      }
   return [{ text: greet[id] || '嗨，最近在忙什么？' }, ...(db.chats[id] || [])]
 }
 
-export function getAutoReply(to: PersonId, s: GameState, hasPost: boolean): string {
+export function getAutoReply(to: PersonId, s: PhoneState, hasPost: boolean): string {
   if (hasPost) return '看到了，这条我先收藏。'
   const responses: Partial<Record<PersonId, string>> = {
-    fin: s.pledge ? '收到。等你的发布会。' : '把智能指数目标公开，我们就可以继续谈融资。',
+    fin:
+      'researched' in s
+        ? '收到，等你们有新进展再聊。'
+        : s.pledge
+          ? '收到。等你的发布会。'
+          : '把智能指数目标公开，我们就可以继续谈融资。',
     dev: '收到。我会盯着训练进度和线上负载。',
     tip: '刚给大家重置了，刷新看看？',
     cafe: '说得好，我再点一杯。',

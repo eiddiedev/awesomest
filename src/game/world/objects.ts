@@ -1,148 +1,11 @@
 import { BoxGeometry, type Group, type Object3D, type Texture, TorusGeometry } from 'three/webgpu'
 import type { MaterialLibrary } from '../../engine/core/AssetManager'
-import { rankingRows } from '../../ui/displays'
-import { weights } from '../simulation/impact'
-import { type GameState, info } from '../simulation/model'
-import { batch, box, cyl, flat, group, half, mesh, panel, rod, shine, solid, tex } from './geo'
+import { batch, box, cyl, flat, group, half, mesh, panel, rod, shine, solid } from './geo'
+import { leaderboardBoard, researchBoard } from './papers'
 import { chrome, ink, label, metal, warm } from './studio'
 
-const PI = Math.PI
-
-export function boards(scene: Object3D, materials: MaterialLibrary, state: GameState): () => void {
-  const dark = '#212932'
-  const blue = '#1850a0'
-  const red = '#a73523'
-  const green = '#00604f'
+export function boards(scene: Object3D, materials: MaterialLibrary, company: string) {
   const timber = materials.walnut(1.3, 0.73, 0xb3a593)
-
-  function writing(p: CanvasRenderingContext2D) {
-    const put = (
-      s: string,
-      x: number,
-      y: number,
-      n: number,
-      c = dark,
-      bold = 500,
-      a = -0.016,
-      max = 2048,
-    ) => {
-      p.save()
-      p.translate(x, y)
-      p.rotate(a)
-      p.fillStyle = c
-      p.font = `${bold} ${n}px "Chalkboard SE", "Kaiti SC", "PingFang SC", sans-serif`
-      p.fillText(s, 0, 0, max)
-      p.restore()
-    }
-    const line = (x: number, y: number, u: number, v: number, c = dark, r = 4) => {
-      p.lineWidth = r
-      p.strokeStyle = c
-      p.beginPath()
-      p.moveTo(x, y)
-      p.quadraticCurveTo((x + u) * 0.5, (v + y) * 0.5 + 2.5, u, v)
-      p.stroke()
-    }
-    const ellipse = (x: number, y: number, w: number, h: number, c = blue) => {
-      p.strokeStyle = c
-      p.lineWidth = 5
-      p.beginPath()
-      p.ellipse(x, y, w, h, -0.05, 0, 2 * PI)
-      p.stroke()
-    }
-    return { put, line, ellipse }
-  }
-
-  const summary = tex(1400, 1024)
-  let lastBoard = ''
-
-  function refreshBoard(): void {
-    const rows = rankingRows(info(state))
-    const date = state.date
-    const key = [
-      date,
-      ...rows.map((i) => [i.rank, i.name, i.player, i.index, i.intelligence].join('=')),
-    ].join('|')
-    if (lastBoard === key) return
-    lastBoard = key
-    summary.draw((p, w, h) => {
-      const { put, line, ellipse } = writing(p)
-      p.fillStyle = '#e4e6df'
-      p.fillRect(0, 0, w, h)
-      put('瘫坐指数总榜', 84, 119, 81, dark, 720)
-      put('SLUMP   INDEX', 856, 78, 43, blue, 700)
-      put(date.split('-').join(' . '), 853, 125, 38, blue)
-      line(83, 148, 1312, 132, dark, 5)
-      put('排名', 96, 227, 43, dark, 600)
-      put('模型', 228, 225, 46, dark, 600)
-      put('智能指数', 767, 222, 44, '#526166', 600)
-      put('瘫坐指数', 1036, 224, 61, blue, 720)
-      rows.forEach((item, j) => {
-        const y = 335 + j * 106
-        const c = item.player ? red : dark
-        if (item.player) {
-          p.fillStyle = '#c6daca'
-          p.fillRect(76, y - 74, 1227, 92)
-        }
-        put(String(item.rank).padStart(2, '0'), 104, y, 53, c, 600)
-        put(item.name, 225, y, 62, c, 600, -0.016, item.player ? 341 : 505)
-        put(item.intelligence.toFixed(1), 798, y - 5, 49, '#526166', 530)
-        put(item.index.toFixed(1), 1081, y, 72, item.player ? red : blue, 700, -0.016, 188)
-        if (item.player) {
-          ellipse(1167, y - 26, 119, 50, red)
-          put('← 我司', 584, y - 5, 44, red)
-        }
-        line(87, y + 24, 1302, y + 16, '#858e8b', 1)
-      })
-      put('CHAIR-2   目标', 127, 978, 59, red, 650)
-      put('→   瘫坐指数   68.0', 663, 971, 63, red, 650)
-      line(1082, 986, 1243, 976, red)
-    })
-  }
-  refreshBoard()
-
-  const road = tex(2048, 1024, (p, w, h) => {
-    const { put, line, ellipse } = writing(p)
-    p.fillStyle = '#e8e8dc'
-    p.fillRect(0, 0, w, h)
-    put('Q4   /   STRATEGY', 102, 150, 86, dark, 680)
-    put('战略推演   ·   模型路线', 1185, 134, 58, dark, 600)
-    line(108, 181, 1945, 165, blue, 5)
-    put('01   COMPUTE', 107, 287, 50, blue, 700)
-    put('02   瘫坐指数', 786, 286, 50, blue, 700)
-    put('03   LAUNCH', 1455, 285, 50, blue, 700)
-    for (let i = 1; i < 3; i++) line(680 * i, 237, 680 * i + 3, 939, '#7d8980', 2)
-    put('1,024   GPU', 160, 408, 65)
-    put('640   +   384', 150, 518, 60, green)
-    put('训练         推理', 138, 605, 48)
-    put('Power   +512', 135, 785, 63, red)
-    ellipse(339, 765, 251, 82, red)
-    const factors: readonly (readonly [string, number])[] = [
-      ['智能指数', weights.intelligence],
-      ['价格优势', weights.affordability],
-      ['舆论口碑', weights.opinion],
-      ['用户满意度', weights.users],
-      ['公司信用', weights.trust],
-    ]
-    factors.forEach(([name, weight], i) => {
-      put(name, 778, 396 + i * 95, 55)
-      put(`${weight}%`, 1131, 395 + i * 95, 59, green, 620)
-    })
-    put('承诺落空要扣分', 777, 889, 55, red, 650)
-    line(775, 909, 1167, 896, red)
-    put('CHAIR-2   ·   12/15', 1443, 411, 58, red, 720, -0.015, 525)
-    put('瘫坐指数目标', 1454, 518, 56, green, 650)
-    put('68.0', 1663, 619, 91, green, 720)
-    line(1480, 653, 1480, 887)
-    line(1480, 887, 1920, 887)
-    let Y = 850
-    for (let i = 0; i < 10; i++) {
-      const y = 845 - i * 19 - Math.sin(i * 4) * 18
-      line(1492 + i * 40, Y, 1532 + i * 40, y, blue, 6)
-      Y = y
-    }
-    ellipse(1902, 690, 47, 48, red)
-  })
-
   function board(
     x: number,
     y: number,
@@ -151,14 +14,13 @@ export function boards(scene: Object3D, materials: MaterialLibrary, state: GameS
     w: number,
     h: number,
     map: Texture,
-    id: string,
+    action?: string,
   ): Group {
-    const g = group(scene, x, y, z, id)
+    const g = group(scene, x, y, z, action)
     g.rotation.y = r
     box(g, timber, w + 0.111, h + 0.111, 0.071, 0, 0, 0, 0.014)
     box(g, chrome, w + 0.037, h + 0.037, 0.03, 0, 0, 0.041, 0.006)
-    const surface = panel(g, flat(0xbac5c6, { map }), w, h, 0, 0, 0.059)
-    if (id === 'rank') surface.onBeforeRender = refreshBoard
+    panel(g, flat(0xc7c8c4, { map }), w, h, 0, 0, 0.059)
     box(g, chrome, w * 0.58, 0.017, 0.104, 0, -h / 2, 0.099)
     const markers = [0x1f3745, 0xa32a1b, 0x00488b] as const
     for (let i = 0; i < 3; i++) {
@@ -169,7 +31,7 @@ export function boards(scene: Object3D, materials: MaterialLibrary, state: GameS
     return g
   }
 
-  const b = board(-3.974, 1.618, -9.69, 0.716, 1.891, 1.384, summary, 'rank')
+  const b = board(-3.974, 1.618, -9.69, 0.716, 1.891, 1.384, leaderboardBoard(company))
   for (const side of [-1, 1] as const) {
     box(b, ink, 0.041, 1.523, 0.044, 0.792 * side, -0.811, -0.026)
     box(b, ink, 0.093, 0.051, 0.69, 0.792 * side, -1.546, -0.041, 0.019)
@@ -177,13 +39,12 @@ export function boards(scene: Object3D, materials: MaterialLibrary, state: GameS
       cyl(b, ink, 0.049, 0.033, 0.792 * side, -1.571, 0.23 * f).rotation.z = half
     }
   }
-  const g = board(-6.51, 1.6, -7.021, half, 2.966, 1.55, road, 'strategy')
+  const g = board(-6.51, 1.6, -7.021, half, 2.966, 1.55, researchBoard(true), 'papers')
   const notes = [0xf1b84e, 0xf4e68a, 0xe3a67c, 0x73bbac] as const
   for (let i = 0; i < 4; i++) {
     const o = box(g, solid(notes[i]!), 0.135, 0.124, 0.003, -1.225 + 0.168 * i, -0.607, 0.064)
     o.rotation.z = (i - 1) * 0.081
   }
-  return refreshBoard
 }
 
 export function coffee(

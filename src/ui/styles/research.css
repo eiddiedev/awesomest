@@ -1,0 +1,217 @@
+.research {
+  width: min(100%, 1040px);
+  height: min(100%, 595px);
+  display: flex;
+  flex-direction: column;
+  background: #111c2c;
+  color: #e9f2fb;
+  border-radius: 16px;
+  border: 1px solid #a7cafa44;
+  box-shadow: 0 18px 55px #02071166;
+  overflow: auto;
+}
+.research header,
+.research footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px;
+}
+.research header span {
+  color: #a1bbd8;
+  font: 500 14px monospace;
+}
+.research .tree {
+  flex: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  border-block: 1px solid #a7cafa27;
+  background:
+    radial-gradient(#87b9e42c 1px, transparent 1px) center / 18px 18px,
+    radial-gradient(ellipse at 10% 50%, #12323c, #0b1424 70%);
+  min-height: 260px;
+}
+.tree > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #405674;
+}
+.tree > svg path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+}
+.tree > svg .lit {
+  stroke: #69d6b8;
+}
+.tree .tech {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: 88%;
+  max-width: 155px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border-radius: 13px;
+  border: 1px solid #364966;
+  background: #17253a;
+  color: #92abc4;
+  padding: 15px 4px;
+  font-size: clamp(12px, 1.45vw, 15px);
+}
+.tree .tech:disabled {
+  cursor: default;
+}
+.tree i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #acc6e3;
+  background: #233854;
+  border-radius: 50%;
+}
+.research footer > svg {
+  width: 28px;
+  height: 28px;
+  color: #91e4c8;
+}
+.tree .tech svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tree .tech small {
+  font-size: 12px;
+  opacity: 0.82;
+}
+.tree .next {
+  background: #183043;
+  color: #c9ecff;
+  border-color: #70abc9;
+}
+.tree .tech:enabled,
+.tree .known {
+  background: #123735;
+  border-color: #64dab9;
+  color: #9efade;
+}
+.tree .tech:enabled {
+  box-shadow: 0 0 28px #41e7b841;
+  transition: transform 0.2s;
+}
+.tree .tech:enabled:hover {
+  transform: translateY(-3px);
+  background: #195048;
+}
+.tree .known i,
+.tree .tech:enabled i {
+  background: #91e4c8;
+  color: #123735;
+}
+.research header button,
+.research footer button {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #d5ecff2b;
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: #223349;
+}
+.research footer button {
+  background: #91e4c8;
+  color: #0a2530;
+  font-weight: 600;
+}
+.research header button:hover {
+  background: #2a4560;
+}
+.research footer button:hover {
+  background: #b7f4df;
+}
+.research footer div > span,
+.research footer strong b {
+  display: block;
+}
+.research footer div > span {
+  color: #a7bbce;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.research .badge {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-left: auto;
+  color: #ffd487;
+  font-size: 12px;
+  font-weight: 500;
+}
+.research .badge b {
+  font-size: 16px;
+}
+.research .unlock {
+  animation: award-in 0.55s ease-out;
+  border: 1px solid #f6c77b80;
+  border-radius: 10px;
+  padding: 6px 17px;
+  background: linear-gradient(110deg, #3c3126, #26252a);
+  box-shadow: 0 0 22px #efbd4a22;
+}
+@keyframes award-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+}
+@media (max-height: 550px), (max-width: 750px) {
+  .research header,
+  .research footer {
+    padding: 6px 12px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .research h2 {
+    font-size: 15px;
+  }
+  .research .tree {
+    min-height: 172px;
+  }
+  .tree .tech {
+    padding: 5px 2px;
+    gap: 2px;
+    line-height: 1.2;
+  }
+  .tree .tech small {
+    font-size: 10px;
+  }
+  .tree i {
+    width: 23px;
+    height: 23px;
+  }
+  .tree .tech svg {
+    width: 17px;
+  }
+  .research footer div > span {
+    font-size: 11px;
+  }
+  .research header button,
+  .research footer button {
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+  .research .badge,
+  .research .badge b {
+    font-size: 12px;
+  }
+}

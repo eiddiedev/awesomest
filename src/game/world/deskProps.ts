@@ -437,7 +437,7 @@ export function notepad(scene: Object3D, map: Texture): void {
     p.font = 'bold 35px Georgia'
     p.fillText('FIELD NOTES', 12, 83)
     p.font = '24px Georgia'
-    p.fillText('San Francisco, CA', 12, 129)
+    p.fillText('Zhongguangu, 2018', 12, 129)
   })
   panel(
     g,

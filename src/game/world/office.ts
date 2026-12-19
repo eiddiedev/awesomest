@@ -1,34 +1,17 @@
+import { float } from 'three/tsl'
 import {
-  attribute,
-  cameraProjectionMatrix,
-  cameraViewMatrix,
-  Fn,
-  modelWorldMatrix,
-  positionGeometry,
-  texture,
-  color as tslColor,
-  uv,
-  vec4,
-} from 'three/tsl'
-import {
-  AdditiveBlending,
   BoxGeometry,
   CylinderGeometry,
   DirectionalLight,
   HemisphereLight,
-  InstancedBufferAttribute,
-  InstancedMesh,
   Mesh,
-  MeshBasicNodeMaterial,
   Object3D,
   PlaneGeometry,
   PointLight,
   Scene,
-  type Texture,
   TorusGeometry,
 } from 'three/webgpu'
 import type { ModelKey } from '../../engine/core/AssetManager'
-import { createFloorGloss } from '../../engine/render/tsl/FloorGloss'
 import { bay } from './bay'
 import {
   add,
@@ -52,77 +35,23 @@ import {
 } from './geo'
 import { boards, coffee } from './objects'
 import { desk, ink, label, metal, warm } from './studio'
-import type { FloorBuildDeps, FloorRoom, RoomSign } from './types'
+import type { FloorBuildDeps, FloorRoom } from './types'
 import type { RectBounds } from './walk'
 
 const PI = Math.PI
-
-function landscape(scene: Scene): (t: number) => void {
-  const surf = group(scene, 0, -2.25, -13.6)
-  surf.scale.setScalar(3.8)
-  const move = bay(surf, 'office')
-  const shore = group(surf, 8, -0.7, 4)
-  shore.rotation.y = -Math.PI / 2
-  shore.scale.set(0.92, 0.86, 0.91)
-  for (const item of [...surf.children]) {
-    if (item.userData.bayLayer === 'city' || item.userData.bayLayer === 'hills') {
-      shore.add(item.clone())
-    }
-  }
-  surf.traverse((o) => {
-    o.userData.outside = true
-  })
-  return move
-}
-
-function createOfficeDust(rnd: () => number, glowMap: Texture): InstancedMesh {
-  const count = 1650
-  const origins = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) {
-    origins[i * 3] = rnd() * 12 - 6
-    origins[i * 3 + 1] = rnd() * 4
-    origins[i * 3 + 2] = -13 + rnd() * 11
-  }
-  const geo = new PlaneGeometry(1, 1)
-  geo.setAttribute('aOrigin', new InstancedBufferAttribute(origins, 3))
-  const aOrigin = attribute<'vec3'>('aOrigin', 'vec3')
-
-  const mat = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  })
-  mat.vertexNode = Fn(() => {
-    const viewPos = cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(aOrigin, 1.0))).toVar()
-    viewPos.xy.addAssign(positionGeometry.xy.mul(0.027))
-    return cameraProjectionMatrix.mul(viewPos)
-  })()
-  const sample = texture(glowMap, uv())
-  mat.colorNode = sample.rgb.mul(tslColor(0xffdb94))
-  mat.opacityNode = sample.a.mul(0.29)
-
-  const motes = new InstancedMesh(geo, mat, count)
-  const identity = new Object3D()
-  identity.updateMatrix()
-  for (let i = 0; i < count; i++) motes.setMatrixAt(i, identity.matrix)
-  motes.instanceMatrix.needsUpdate = true
-  motes.frustumCulled = false
-  motes.raycast = () => {}
-  return motes
-}
 
 export function office({
   state,
   materials: m,
   units,
-  floorReflection,
   shadowMapScale = 1,
   anisotropy = 4,
-}: FloorBuildDeps): FloorRoom {
+}: Omit<FloorBuildDeps, 'state'> & { state: { company: string } }): FloorRoom {
   setDefaultAnisotropy(anisotropy)
   const scene = new Scene()
   scene.environmentIntensity = 0.155
-  const move = landscape(scene)
+  const view = group(scene, 0, -2.25, -13.6)
+  const city = bay(view)
   const glow = halo()
   const rnd = seed(23482)
   const timber = m.walnut(2, 1, 0xbba99a)
@@ -130,10 +59,10 @@ export function office({
   const slate = m.stone(2, 2, 0x483f3a)
   const brass = solid(0xad844d, 0.314, 0.77)
   const floor = m.oak(4.25, 4.25, 0x967462)
-  floor.roughness = 0.54
+  floor.roughnessNode = float(1)
+  floor.metalness = 0
   floor.normalScale.setScalar(0.32)
   const H = 4.37
-  const gloss = createFloorGloss(scene, floor.normalMap, floorReflection ?? true)
 
   box(scene, floor, 13.6, 0.12, 13.61, 0, -0.06, -6.8)
   box(scene, chalk, 13.7, 0.18, 13.76, 0, H + 0.09, -6.8)
@@ -142,7 +71,6 @@ export function office({
   box(scene, slate, 13.72, H - 2.55, 0.21, 0, (H + 2.55) / 2, 0.107)
   for (const s of [-1, 1] as const) {
     box(scene, slate, 5.82, 2.55, 0.216, s * 3.89, 1.275, 0.109)
-    // Canopy over the elevator reveal and hallway.
     box(scene, timber, 4.76, H, 0.024, s * 4.29, H / 2, -0.024)
     box(scene, brass, 0.021, H, 0.032, s * 1.926, H / 2, -0.041)
   }
@@ -167,6 +95,7 @@ export function office({
 
   // Outer glazing, recessed tracks and a sharp return around the corner.
   function windows(root: Object3D, len: number, count: number): void {
+    mesh(root, new PlaneGeometry(len, H), city.glass, 0, H / 2, -0.033)
     const winInk = batch(root, new BoxGeometry(), ink)
     const winBrass = batch(root, new BoxGeometry(), brass)
     for (let j = 0; j <= count; j++) {
@@ -244,7 +173,7 @@ export function office({
   columnLights.end()
 
   const ac = desk(scene, m, state, glow, shadowMapScale)
-  const refreshBoard = boards(scene, m, state)
+  boards(scene, m, state.company)
   const coffeeRun = coffee(scene, m, glow)
 
   function prop(id: ModelKey, x: number, y: number, z: number, r: number, scale = 1): Object3D {
@@ -259,6 +188,7 @@ export function office({
 
   // Conversation pit with wool rug, leather seating and a suspended orbital mobile.
   const rug = m.fabric(2, 2, 0x5c6967)
+  rug.roughnessNode = float(1)
   box(scene, rug, 4.16, 0.027, 5.14, 3.68, 0.013, -8.536, 0.012)
   const rugTrim = batch(scene, new BoxGeometry(), solid(0xffffff))
   for (let i = 0; i < 3; i++) {
@@ -346,10 +276,10 @@ export function office({
   text.rotation.y = PI
   const word = group(scene, 4.29, 2.727, -0.105)
   word.rotation.y = PI
-  label(word, 'F O L D     /     A I', 2.92, 0.41, 0, 0, 0.043, '#e3c899', 680)
+  label(word, state.company, 2.92, 0.41, 0, 0, 0.043, '#e3c899', 680)
   label(
     word,
-    'SAN FRANCISCO     •     RESEARCH    &    DEVELOPMENT',
+    'ZHONGGUANGU     •     RESEARCH    &    DEVELOPMENT',
     2.58,
     0.096,
     0,
@@ -416,9 +346,9 @@ export function office({
   for (const [x, y, z, intensity, range] of roomLights) {
     add(scene, new PointLight(0xffc687, intensity, range, 1.79), x, y, z)
   }
-  scene.add(new HemisphereLight(0xadc9e7, 0xffc388, 0.47))
+  scene.add(new HemisphereLight(0xadc9e7, 0xffc388, 0.65))
   add(scene, new DirectionalLight(0x9ecbfd, 0.256), -2, 5, 3)
-  const key = add(scene, new DirectionalLight(0xffc076, 6.42), 8.32, 4.19, -23.2)
+  const key = add(scene, new DirectionalLight(0x81caff, 1.66), 8.32, 4.19, -23.2)
   key.target = add(scene, new Object3D(), 0, 0.36, -7.2)
   key.castShadow = true
   const shadow = key.shadow
@@ -438,16 +368,13 @@ export function office({
   shadow.needsUpdate = true
 
   scene.traverse((o) => {
-    if (o.userData.outside || !(o instanceof Mesh)) return
+    if (!(o instanceof Mesh)) return
     const mat = Array.isArray(o.material) ? o.material[0] : o.material
     if (!mat || !('isMeshStandardMaterial' in mat && mat.isMeshStandardMaterial)) return
     o.receiveShadow = true
     if (o.geometry.type !== 'PlaneGeometry') o.castShadow = true
   })
 
-  // Fine particles in the western light are distributed in space, never fixed to the viewport.
-  const motes = createOfficeDust(rnd, glow)
-  scene.add(motes)
   applySceneAnisotropy(scene, anisotropy)
 
   const obstacles: RectBounds[] = [
@@ -467,50 +394,27 @@ export function office({
     [-6.742, -4.894, -12.656, -10.919],
     [5.31, 6.6, -6.612, -4.881],
   ]
-  const actions: RoomSign[] = [
-    {
-      id: 'sit',
-      name: '坐到工位',
-      point: [-1.05, 1.05, -8.36],
-      range: 2.32,
-      approach: [-0.18, -7.81],
-    },
-    {
-      id: 'espresso',
-      name: '冲一杯咖啡',
-      point: [-6.22, 1.48, -2.67],
-      range: 2.54,
-      approach: [-4.96, -2.61],
-    },
-    {
-      id: 'strategy',
-      name: '查看战略白板',
-      point: [-6.51, 1.6, -7.021],
-      range: 2.87,
-      approach: [-4.25, -7.021],
-    },
-    {
-      id: 'rank',
-      name: '查看模型榜',
-      point: [-3.97, 1.62, -9.69],
-      range: 2.78,
-      approach: [-3.324, -8.21],
-    },
-  ]
+  const targets: Mesh[] = []
+  scene.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    let parent: Object3D | null = o
+    while (parent && !parent.userData.action) parent = parent.parent
+    if (!parent) return
+    o.userData.pick = parent.userData.action
+    targets.push(o)
+  })
 
   let start = -50
   return {
     scene,
     bounds: [-6.438, 6.35, -13.066, -0.296],
     obstacles,
-    actions,
+    targets,
+    hasLift: true,
     chair: ac.chair,
     toggle: ac.toggle,
     coffee(t: number) {
       start = t
-    },
-    setFloorReflection(enabled: boolean) {
-      gloss.setEnabled(enabled)
     },
     setShadowMapScale(scale: number) {
       applyShadowScale(key, 3072, 2048, scale)
@@ -521,14 +425,7 @@ export function office({
       applySceneAnisotropy(scene, value)
     },
     update(t: number) {
-      move(t)
-      ac.meter(t)
-      refreshBoard()
-      motes.position.set(
-        0.13 * Math.sin(0.26 * t),
-        0.15 * Math.cos(0.32 * t),
-        0.095 * Math.sin(0.411 * t),
-      )
+      city.update(t)
       coffeeRun(t - start)
     },
   }

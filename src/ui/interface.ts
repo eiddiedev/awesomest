@@ -1,4 +1,5 @@
 const paths = {
+  map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
   lift: 'M5 9V3h14v18H5V9zm7-6v18M2 8l-1 2m21 6 1-2',
   volume: 'M3 9v6h4l5 4V5L7 9H3m13 0q3 3 0 6m3-9q6 6 0 12',
   silent: 'M3 9v6h4l5 4V5L7 9H3m13 0 6 6m-6 0 6-6',

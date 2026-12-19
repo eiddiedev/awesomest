@@ -1,10 +1,7 @@
 import {
   abs,
   add,
-  attribute,
   cameraPosition,
-  cameraProjectionMatrix,
-  cameraViewMatrix,
   clamp,
   cos,
   dot,
@@ -18,9 +15,7 @@ import {
   max,
   min,
   mix,
-  modelWorldMatrix,
   normalize,
-  positionGeometry,
   positionLocal,
   positionWorld,
   pow,
@@ -31,21 +26,9 @@ import {
   varying,
   vec2,
   vec3,
-  vec4,
   vertexColor,
 } from 'three/tsl'
-import {
-  AdditiveBlending,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  MeshBasicNodeMaterial,
-  MeshStandardNodeMaterial,
-  type Node,
-  Object3D,
-  PlaneGeometry,
-  type Texture,
-  type UniformNode,
-} from 'three/webgpu'
+import { MeshStandardNodeMaterial, type Node, type Texture, type UniformNode } from 'three/webgpu'
 
 /**
  * Adds diagonal sunlight shafts & table window reflection to a boardroom PBR material
@@ -110,7 +93,7 @@ export function applyBoardroomHaze(material: MeshStandardNodeMaterial): MeshStan
       vec3(0.0),
     )
 
-    return vec3(1.0, 0.56, 0.23)
+    return vec3(0.052, 0.156, 0.25)
       .mul(density)
       .add(vec3(0.00053, 0.00071, 0.0011).mul(d))
       .add(tableBounce)
@@ -122,63 +105,6 @@ export function applyBoardroomHaze(material: MeshStandardNodeMaterial): MeshStan
     : shaftRadiance
 
   return material
-}
-
-/**
- * Floating sunlight dust motes as WebGPU-friendly instanced billboards.
- */
-export function createBoardMotesMesh(
-  positions: number[],
-  tick: UniformNode<'float'>,
-): InstancedMesh {
-  const count = Math.floor(positions.length / 3)
-  const geo = new PlaneGeometry(1, 1)
-  geo.setAttribute('aOrigin', new InstancedBufferAttribute(new Float32Array(positions), 3))
-
-  const aOrigin = attribute<'vec3'>('aOrigin', 'vec3')
-  const vStrength = varying(float(0.0), 'vBoardMoteStrength')
-
-  const mat = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  })
-
-  mat.vertexNode = Fn(() => {
-    const p = aOrigin.add(
-      vec3(
-        sin(tick.mul(0.7).add(aOrigin.z)),
-        cos(tick.mul(0.37).add(aOrigin.x)),
-        sin(tick.mul(0.44)),
-      ).mul(0.035),
-    )
-    const height = p.y.add(p.x.add(4.51).mul(0.41))
-    const z = p.z.sub(p.x.add(4.51).mul(0.492))
-    vStrength.assign(
-      float(1.0)
-        .sub(smoothstep(3.05, 3.39, height))
-        .mul(smoothstep(-14.17, -14.0, z))
-        .mul(float(0.19).add(sin(tick.mul(0.37).add(aOrigin.x.mul(4.0))).mul(0.13))),
-    )
-    const viewPos = cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(p, 1.0))).toVar()
-    const size = clamp(float(0.015), 0.008, 0.025)
-    viewPos.xy.addAssign(positionGeometry.xy.mul(size))
-    return cameraProjectionMatrix.mul(viewPos)
-  })()
-
-  mat.colorNode = vec3(1.0, 0.79, 0.42)
-  mat.opacityNode = Fn(() => {
-    const r = length(uv().sub(0.5))
-    return vStrength.mul(float(1.0).sub(smoothstep(0.05, 0.49, r)))
-  })()
-
-  const mesh = new InstancedMesh(geo, mat, count)
-  const identity = new Object3D()
-  identity.updateMatrix()
-  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, identity.matrix)
-  mesh.frustumCulled = false
-  mesh.raycast = () => {}
-  return mesh
 }
 
 /**

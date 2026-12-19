@@ -1,5 +1,9 @@
-import type { GameState } from '../../game/simulation/model'
+import type { GameInfo, GameState } from '../../game/simulation/model'
+import type { Startup } from '../../game/simulation/startup'
 import type { PersonId } from './icons'
+
+export type PhoneSession = { s: GameState; data: GameInfo } | { s: Startup; data: null }
+export type PhoneState = PhoneSession['s']
 
 export type NavViewId = 'home' | 'search' | 'grok' | 'bell' | 'mail'
 export type ViewName =
@@ -77,7 +81,7 @@ export const createViewState = (name: ViewName, key = ''): ViewState => ({
   pledge: 0,
 })
 
-export function ensureSocialDb(s: GameState): PhoneSocialDb {
+export function ensureSocialDb(s: Pick<GameState, 'social'> = { social: {} }): PhoneSocialDb {
   if (!s.social) s.social = {}
   const raw = s.social as Record<string, unknown>
   if (!Array.isArray(raw.likes)) raw.likes = []

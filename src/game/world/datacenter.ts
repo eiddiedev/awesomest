@@ -21,7 +21,7 @@ export function datacenter({
 }: Partial<FloorBuildDeps> = {}): FloorRoom {
   setDefaultAnisotropy(anisotropy)
   const ctx = createDatacenterContext(materials)
-  const { scene, obstacles, time, updates, rand, box, light, finish, colors } = ctx
+  const { scene, obstacles, time, updates, box, light, finish, colors } = ctx
   const { dark, iron } = palette
 
   buildHallShell(ctx)
@@ -62,7 +62,7 @@ export function datacenter({
     }
   }
 
-  scene.add(atmosphere(slices, time, rand))
+  scene.add(atmosphere(slices))
   scene.add(new HemisphereLight(0x78bdea, 0x556986, 0.332))
   const key = new DirectionalLight(0xffb975, 1.737)
   key.target.position.set(0.193, 0.172, -15.971)
