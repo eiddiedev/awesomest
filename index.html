@@ -2,37 +2,12 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#183342" />
-    <title>Awesomest · 赤砂盆地</title>
-    <link rel="icon" href="./mark.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Awesomest</title>
+    <link rel="icon" href="data:," />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <canvas aria-label="赤砂盆地，驾驶探测车收集晶体"></canvas>
-    <header>
-      <div class="brand"><img src="./mark.svg" alt="" width="40" height="40" />AWESOMEST</div>
-      <div class="mission"><i></i><span id="score" aria-live="polite"></span></div>
-      <button type="button" id="reset" title="重新开始 (R)" aria-label="重新开始">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="21" height="21">
-          <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/>
-        </svg>
-      </button>
-    </header>
-    <div id="status" role="status">正在启动渲染器…</div>
-    <div id="complete" hidden>晶体已全部收集</div>
-    <footer>
-      <div class="desktop">
-        <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>驾驶<kbd>R</kbd>重置</div>
-        <small id="backend"></small>
-      </div>
-      <div class="touch">
-        <button type="button" data-direction="left" aria-label="左">←</button>
-        <button type="button" data-direction="up" aria-label="前">↑</button>
-        <button type="button" data-direction="right" aria-label="右">→</button>
-        <button type="button" data-direction="down" aria-label="后">↓</button>
-      </div>
-      <div id="radar" aria-hidden="true"><b id="player"></b></div>
-    </footer>
+    <canvas></canvas>
   </body>
 </html>
