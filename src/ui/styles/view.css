@@ -341,7 +341,6 @@ button:focus-visible {
 #surface .fold-os [data-do^="open:advance"],
 #surface .fold-os [data-do^="ask:pledge"],
 #surface .fold-os [data-do="open:calendar"],
-#surface .fold-os [data-do="open:phone:compose"],
 #surface .fold-os [data-do="price"] {
   display: none;
 }

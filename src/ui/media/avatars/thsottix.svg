@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@thsottix 游戏头像</title>
+  <path fill="#dfcfb1" d="M0 0h100v100H0z"/>
+  <path fill="#c5aa88" d="M0 0h100v80L50 51 0 14Z"/>
+  <path fill="#ae896a" d="M0 0h100v12L34 6Z"/>
+  <path fill="#15131a" d="M10 100 21 79 39 69l24-1 24 12 17 20Z"/>
+  <path fill="#f5b884" d="m45 55 22 2-3 21-8 6-15-5Z"/>
+  <path fill="#a75135" d="m45 56 21 7-2 14-7 2-14-11Z"/>
+  <g transform="rotate(13 60 45)">
+    <path fill="#241818" d="M40 47V28l7-9 17-3 13 6 5 11-3 16Z"/>
+    <path fill="#dc8258" d="m42 42-4-1 1 10 5 3 33-1 5-9-6 1Z"/>
+    <path fill="#f6bc87" d="M42 36 49 26l19 1 10 10-2 21-10 12-8 3-9-6-6-10Z"/>
+    <path fill="#dd8251" d="m61 27 7 0 10 10-2 21-10 12-8 3 7-13-4-7 4-11Z"/>
+    <path fill="#211619" d="m39 40 3-15 6-8 4 1 17-3 10 9 2 14-8-8-18-2-8 2-4 9Zm6 0 3-4 9 1v2Zm19-3 9-1 3 4-12-1Z"/>
+    <path stroke="#311e24" stroke-width="1.9" d="m47 44 5-2 4 1m9 0 5-1 4 2"/>
+    <path fill="#ac5435" d="m60 41-4 12 7 1Z"/>
+    <path fill="#762f25" d="m49 56 20-1-7 8-6-1Z"/>
+    <path fill="#fff4d9" d="m49 56 10 1 10-2-5 5-8 1Z"/>
+  </g>
+</svg>

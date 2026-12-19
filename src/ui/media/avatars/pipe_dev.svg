@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@pipe_dev 游戏头像</title>
+  <path fill="#22252e" d="M0 0h100v100H0z"/>
+  <path d="M30 20h40v10h10v10h10v40H10V40h10V30h10Z" fill="#9db1ff"/>
+  <path d="M30 50h10v15H30Zm30 0h10v15H60Z" fill="#171c26"/>
+  <path d="M10 85h80" stroke="#fff" stroke-width="5"/>
+</svg>

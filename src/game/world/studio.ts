@@ -15,7 +15,7 @@ import {
   Vector3,
 } from 'three/webgpu'
 import type { MaterialLibrary } from '../../engine/core/AssetManager'
-import { glyph, monitors, silk } from '../../ui/displays'
+import { glyph, handsetDisplay, silk } from '../../ui/displays'
 import type { GameState } from '../simulation/model'
 import { base, cup, deskLamp, handset, keyboard, notepad } from './deskProps'
 import {
@@ -256,6 +256,7 @@ export interface DeskHandle {
   chair: Group
   toggle: () => void
   handsetScreen: Mesh
+  refreshPhone: () => void
   meter: (t: number) => void
 }
 
@@ -266,7 +267,7 @@ export function desk(
   map: Texture,
 ): DeskHandle {
   const area = group(scene, -1.05, 0, -9.25)
-  const { phone } = monitors(state)
+  const { phone, refreshPhone } = handsetDisplay(state)
   const surface = group(area, 0, 0.795, 0)
   const walnut = materials.walnut(1.25, 0.76, 0xcfb9a4)
   walnut.roughness = 0.925
@@ -339,7 +340,7 @@ export function desk(
   })
   const chair = executiveChair(area, materials, 0, 1.132)
   contact(area, map, 0, 1.124, 1.6, 1.41, 0.86)
-  return { chair, toggle, handsetScreen, meter: telemetry(surface) }
+  return { chair, toggle, handsetScreen, refreshPhone, meter: telemetry(surface) }
 }
 
 // Second panel on a pivot mount. The model index lives on the physical dry-erase board.

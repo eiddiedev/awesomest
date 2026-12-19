@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@rentgpu 游戏头像</title>
+  <path fill="#f25637" d="M0 0h100v100H0z"/>
+  <circle cx="50" cy="50" r="32" fill="#fbefde"/>
+  <path d="m35 39 12 12-12 12m16 2h15" stroke="#841c1c" stroke-width="7"/>
+</svg>

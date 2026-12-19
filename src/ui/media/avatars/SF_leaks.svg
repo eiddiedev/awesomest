@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@SF_leaks 游戏头像</title>
+  <path fill="#fde1c2" d="M0 0h100v100H0z"/>
+  <path d="M13 86V17l24 22q17-5 28 0l20-22 4 69Z" fill="#f28329"/>
+  <path d="M13 55q20 2 37 17 17-15 39-17v37H13Z" fill="white"/>
+  <path d="M39 67h23L51 78Z" fill="#20242b"/>
+  <circle cx="30" cy="53" r="5" fill="#20242b"/>
+  <circle cx="73" cy="53" r="5" fill="#20242b"/>
+</svg>

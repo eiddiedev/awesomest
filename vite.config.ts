@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite'
+import { socialApi } from './scripts/social-api.ts'
 
 export default defineConfig({
   base: './',
+  plugins: [socialApi()],
   resolve: {
     dedupe: ['three'],
   },

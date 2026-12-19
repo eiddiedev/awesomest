@@ -461,6 +461,7 @@ export function office({ state, materials: m, units, floorReflection }: FloorBui
     obstacles,
     actions,
     handsetScreen: ac.handsetScreen,
+    refreshPhone: ac.refreshPhone,
     chair: ac.chair,
     toggle: ac.toggle,
     coffee(t: number) {

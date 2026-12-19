@@ -23,7 +23,7 @@ import { icon } from '../ui/interface'
 import { mountPhone } from '../ui/phone'
 import { mountRush, type RushHandle } from './rush/rush'
 import { cue, scoreSound } from './simulation/cues'
-import { info, initial } from './simulation/model'
+import { act, info, initial } from './simulation/model'
 import { board } from './world/board'
 import { datacenter } from './world/datacenter'
 import {
@@ -330,6 +330,7 @@ export async function startGameApp(): Promise<GameAppHandle> {
 
   function close(): void {
     cleanup?.()
+    if (app === 'phone') room.refreshPhone?.()
     cleanup = null
     app = null
     pane.hidden = true
@@ -412,7 +413,19 @@ export async function startGameApp(): Promise<GameAppHandle> {
       cleanup = mountFrontier(pane, { day: state.date, close, sound: api.sound })
       return
     }
-    cleanup = id === 'phone' ? mountPhone(pane, api, view) : mountDesktop(pane, api, view || 'lab')
+    if (id === 'phone') {
+      cleanup = mountPhone(
+        pane,
+        {
+          ...api,
+          act: (key, value) =>
+            key === 'post' || key === 'pledge' ? act(state, key, value) : api.act(key, value),
+        },
+        view,
+      )
+    } else {
+      cleanup = mountDesktop(pane, api, view || 'lab')
+    }
   }
 
   function slide(): void {
@@ -891,12 +904,9 @@ export async function startGameApp(): Promise<GameAppHandle> {
     pane,
     'click',
     (e) => {
-      const b = (e.target as Element | null)?.closest<HTMLElement>('[data-do],[data-xp]')
+      const b = (e.target as Element | null)?.closest<HTMLElement>('[data-do]')
       if (!b) return
-      if (
-        /^(ask:|confirm:|plan:|adjust:|open:advance|price$)/.test(b.dataset.do || '') ||
-        ['publish', 'send'].includes(b.dataset.xp || '')
-      ) {
+      if (/^(ask:|confirm:|plan:|adjust:|open:advance|price$)/.test(b.dataset.do || '')) {
         e.stopPropagation()
         hint(previewNotice)
       }
@@ -1078,6 +1088,7 @@ export async function startGameApp(): Promise<GameAppHandle> {
 
   loop.start()
   loop.tick(performance.now())
+  if (!app && params.get('mode') === 'x') device('phone')
   boot.hidden = true
   gameRenderer.setAnimationLoop((timeMs) => loop.tick(timeMs))
 

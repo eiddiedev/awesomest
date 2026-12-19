@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "types": ["vite/client", "@webgpu/types", "node"],
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,

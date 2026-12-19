@@ -1,5 +1,6 @@
 import type { StandingEntry } from '../game/simulation/impact'
 import { type GameInfo, type GameState, info } from '../game/simulation/model'
+import { accounts } from '../game/social/accounts'
 import { type DrawableCanvasTexture, gradient, radial, seed, tex } from '../game/world/geo'
 
 const ice = '#f4f9fb'
@@ -484,11 +485,13 @@ function lockScreen(p: CanvasRenderingContext2D, s: GameState, n: GameInfo): voi
   label(p, dateLabel(s.date), 205, 129, 31, 550, ice, 320, 'center')
   label(p, '9:41', 205, 220, 126, 620, ice, 354, 'center')
   glyph(p, 7, 143, 338, 124)
-  const readBell = (s.social?.read as Record<string, unknown> | undefined)?.bell
-  const read = readBell === s.date
+  const read = s.social.read?.bell === s.date
+  const reply = s.social.responses?.find((p) => !s.social.hidden?.includes(p.id))
   const notices: readonly (readonly [string, string])[] = [
-    ['AI Index', s.current + ' 瘫坐指数榜第 ' + n.rank],
-    ['Mission Capital', s.pledge ? '关注智能指数 ' + s.pledge + ' 的承诺' : '邀请你讨论新一轮融资'],
+    reply
+      ? [accounts[reply.user].name, `回复了你 · ${(reply.zh || reply.body).slice(0, 12)}`]
+      : ['AI Index', `${s.current} 瘫坐指数榜第 ${n.rank}`],
+    ['Mission Capital', s.pledge ? `关注智能指数 ${s.pledge} 的承诺` : '邀请你讨论新一轮融资'],
   ]
   notices.forEach(([name, body], i) => {
     const y = 522 + i * 125
@@ -499,6 +502,14 @@ function lockScreen(p: CanvasRenderingContext2D, s: GameState, n: GameInfo): voi
     if (!read) dot(p, '#2484ed', 369, y + 28, 6)
   })
   fill(p, '#f3f4ffda', 132, 849, 146, 7, 4)
+}
+
+// The desk only needs its lock screen. Keep the large monitor canvases out of its lifetime.
+export function handsetDisplay(s: GameState) {
+  const phone = tex(410, 880)
+  const refreshPhone = () => phone.draw((p) => lockScreen(p, s, info(s)))
+  refreshPhone()
+  return { phone, refreshPhone }
 }
 
 export interface OfficeMonitors {
@@ -533,8 +544,14 @@ export function monitors(state: GameState | (() => GameState)): OfficeMonitors {
         [row.rank, row.name, row.index, row.intelligence, row.player, row.tied].join('='),
       ),
     ].join('|')
-    const readBell = (s.social?.read as Record<string, unknown> | undefined)?.bell
-    const c = [s.current, s.date, s.pledge, readBell].join('|')
+    const c = [
+      s.current,
+      s.date,
+      s.pledge,
+      s.social.read?.bell,
+      s.social.responses?.[0]?.id,
+      s.social.hidden?.length,
+    ].join('|')
     const rankingsChanged = screenKeys.b !== b
     if (a === screenKeys.a && !rankingsChanged && c === screenKeys.c) return
     if (a !== screenKeys.a) main.draw((p) => primary(p, s, n, wallpaper))

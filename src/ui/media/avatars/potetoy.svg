@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@potetoy 游戏头像</title>
+  <path fill="#b3ddf1" d="M0 0h100v100H0z"/>
+  <path fill="#302326" d="M1 100 9 75 8 51 21 16 43 0h27l18 16 10 38-5 22 10 18v6Z"/>
+  <path fill="#170f18" d="M0 100 25 67l24-14 38 4 13 42v1Z"/>
+  <path fill="#4e3630" d="M14 60 9 46 21 16 43 0h27L48 8 30 25Zm75-32L80 6l15 15 5 36-6 18-11 6 6-21Z"/>
+  <path fill="#ffdbad" d="M26 44 41 16l29-3 11 24-5 17-18 16-21-7-12-12Z"/>
+  <path fill="#efad77" d="m46 22 24-9 11 24-5 17-12 10 7-23Z"/>
+  <path fill="#342325" d="m23 42 3-21 21-17 23 4 13 16-4 19-14-24 2 16-13-17-11 16 2-13-8 14Z"/>
+  <g transform="rotate(-8 52 44)" stroke="#472c1e">
+    <path stroke-width="2.2" d="M26 43h-6m29 0h5m24 0 12-5"/>
+    <circle cx="38" cy="44" r="12" stroke-width="2.4"/>
+    <circle cx="66" cy="44" r="12" stroke-width="2.4"/>
+    <path stroke-width="2.1" d="m31 46 6-3 7 2m15 0 7-2 6 3"/>
+  </g>
+  <path fill="#9d3344" d="m29 67 19-7 17 5-3 24-14 11H34Z"/>
+  <path fill="#702335" d="m47 76 18-11-3 24-14 11H34Z"/>
+  <path fill="#fbbd15" d="M28 65 32 57l9 3 6-3 7 7 9-3 2 6-18 9Z"/>
+  <path fill="#ffe991" d="m28 65 4-8 9 3 6-3 7 7-14 3Z"/>
+  <path fill="#f9cf9c" d="m29 89-6-9 4-6 10 5-3 9Zm29 0-4-9 9-5 6 6-4 8Z"/>
+  <path stroke="#fff7e3" stroke-width="3" d="M23 66c-16-5 4-12-7-18"/>
+</svg>

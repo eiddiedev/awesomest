@@ -41,6 +41,7 @@ export interface FloorRoom extends WalkableRoom {
   targets?: Mesh[]
   chair?: Object3D
   handsetScreen?: Mesh
+  refreshPhone?: () => void
   toggle?: () => void
   coffee?: (time: number) => void
   setFloorReflection?: (enabled: boolean) => void

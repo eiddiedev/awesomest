@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@model_wire 游戏头像</title>
+  <path fill="#e9e5f6" d="M0 0h100v100H0z"/>
+  <path d="M18 21h63v16H49v44H29V37H18Z" fill="#2e225a"/>
+  <path d="M59 45h21v36H59Z" fill="#8263ed"/>
+</svg>

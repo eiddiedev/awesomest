@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@j4kdev 游戏头像</title>
+  <path fill="#f0ede4" d="M0 0h100v100H0z"/>
+  <path fill="#dbd8ce" d="M0 0h100v15L0 74Zm100 43L65 100h35Z"/>
+  <g transform="translate(-2 7) scale(1 .95)">
+    <path fill="#949391" d="m11 87 17-16 51 9-24 20H11Z"/>
+    <path fill="#222226" d="m34 11 16 5 11 18-4 30 12 16-19-4-7 21-31-9-8-24 4-36Z"/>
+    <path fill="#101115" d="m26 20-1 24L0 60l4-24Zm9-9 20 30-30-7Zm-29 61 47-24 4 16-26 28Z"/>
+    <path fill="#474749" d="m37 49 21-5-9 12 11-3-12 11 14-2-32 17Z"/>
+    <path fill="#17181d" d="m52 45 15 22 14 10-4 6-28-14Z"/>
+    <path fill="#a49583" d="m80 77 7 4-4 3-5-2ZM48 10l19-2-3 14 3 5-7 6-8-6Z"/>
+    <path fill="#696964" d="M42 15 47 3l17-4 7 6-5 14-3-8-6 15-3-6-1 10Z"/>
+    <path fill="#c6c4bd" d="M44 15 49 4l14-5-9 17 3-10-7 14Z"/>
+    <path fill="#26252a" d="m59 19 5-1-2 3Z"/>
+  </g>
+</svg>

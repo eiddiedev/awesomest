@@ -1,3 +1,4 @@
+import type { SocialDb, SocialPost } from '../social/types'
 import {
   type CompetitorEntry,
   leaderboard,
@@ -98,33 +99,8 @@ export interface HistoryPoint {
   index: number
 }
 
-export interface SocialPost {
-  id: string
-  user: string
-  body: string
-  date: string
-  metrics: [number, number, number, number]
-  replyTo?: string
-  pic?: {
-    model: string
-    rank: number
-    score: string
-    intelligence: string
-    night?: boolean
-  }
-}
-
-export interface SocialStore {
-  mine?: SocialPost[]
-  likes?: Record<string, boolean>
-  reposts?: Record<string, boolean>
-  bookmarks?: Record<string, boolean>
-  replies?: Record<string, SocialPost[]>
-  follows?: Record<string, boolean>
-  messages?: Record<string, { from: string; text: string; time: string }[]>
-  read?: Record<string, boolean>
-  [key: string]: unknown
-}
+export type { SocialPost }
+export type SocialStore = Partial<SocialDb>
 
 export interface PublishRecord {
   date: string

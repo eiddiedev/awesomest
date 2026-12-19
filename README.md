@@ -31,6 +31,7 @@ pnpm run dev
 | `?debug=1`                          | 开启引擎调试面板（实时 FPS / Draw Calls / Triangles / 显存资产计数 / 画质切换 / 快捷跳层） |
 | `?quality=low\|medium\|high\|ultra` | 指定画质档位（统一管控 DPR 上限、阴影、后处理 Bloom 与地板反射）                           |
 | `?mode=rush` 或 `#rush`             | 直接进入极速模式《最后 5 分钟》                                                            |
+| `?mode=x`                           | 直接打开 36F 的[游戏内 X](./docs/X-游戏内社交.md)，也可以在总部按 `X` 键                   |
 
 ## 常用脚本
 

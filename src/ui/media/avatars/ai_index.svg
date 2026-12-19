@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100" fill="none">
+  <title>@ai_index 游戏头像</title>
+  <path fill="#125ef5" d="M0 0h100v100H0z"/>
+  <g fill="none" stroke="white" stroke-width="5">
+    <ellipse cx="50" cy="50" rx="38" ry="16" transform="rotate(-40 50 50)"/>
+    <ellipse cx="50" cy="50" rx="38" ry="16" transform="rotate(40 50 50)"/>
+  </g>
+  <circle cx="50" cy="50" r="8" fill="white"/>
+</svg>
