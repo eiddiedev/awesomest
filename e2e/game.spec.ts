@@ -9,6 +9,41 @@ function collectErrors(page: import('@playwright/test').Page): string[] {
   return errors
 }
 
+async function sampleCanvasRegionLuma(
+  page: import('@playwright/test').Page,
+  region: readonly [number, number, number, number],
+): Promise<{ avgLuma: number; litRatio: number }> {
+  const png = await page.locator('canvas#world').screenshot()
+  return page.evaluate(
+    async ({ base64, rect }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${base64}`
+      await img.decode()
+      const offscreen = document.createElement('canvas')
+      offscreen.width = img.width
+      offscreen.height = img.height
+      const ctx = offscreen.getContext('2d')!
+      ctx.drawImage(img, 0, 0)
+      const [x0, y0, x1, y1] = rect
+      const sx = Math.floor(x0 * offscreen.width)
+      const sy = Math.floor(y0 * offscreen.height)
+      const sw = Math.max(1, Math.floor((x1 - x0) * offscreen.width))
+      const sh = Math.max(1, Math.floor((y1 - y0) * offscreen.height))
+      const { data } = ctx.getImageData(sx, sy, sw, sh)
+      let sum = 0
+      let lit = 0
+      const pixels = sw * sh
+      for (let i = 0; i < data.length; i += 4) {
+        const luma = (data[i]! + data[i + 1]! + data[i + 2]!) / 3
+        sum += luma
+        if (luma > 35) lit++
+      }
+      return { avgLuma: sum / pixels, litRatio: lit / pixels }
+    },
+    { base64: png.toString('base64'), rect: region },
+  )
+}
+
 for (const forceWebGL of [false, true]) {
   test(
     forceWebGL
@@ -30,6 +65,15 @@ for (const forceWebGL of [false, true]) {
 
       await expect(canvas).toHaveAttribute('data-backend', hasAdapter ? 'webgpu' : 'webgl2')
       await expect(page.locator('body')).toHaveAttribute('data-floor', '36F')
+
+      // Verify PBR interior lighting is rendered (guard against NaN light / pitch-black regression).
+      await expect
+        .poll(async () => (await sampleCanvasRegionLuma(page, [0, 0.62, 1, 0.92])).avgLuma, {
+          timeout: 10_000,
+        })
+        .toBeGreaterThan(40)
+      const interior = await sampleCanvasRegionLuma(page, [0, 0.62, 1, 0.92])
+      expect(interior.litRatio).toBeGreaterThan(0.5)
 
       await page.setViewportSize({ width: 390, height: 844 })
       await expect

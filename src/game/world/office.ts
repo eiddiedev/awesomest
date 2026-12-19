@@ -373,7 +373,7 @@ export function office({ state, materials: m, units, floorReflection }: FloorBui
   for (const [x, y, z, intensity, range] of roomLights) {
     add(scene, new PointLight(0xffc687, intensity, range, 1.79), x, y, z)
   }
-  add(scene, new HemisphereLight(0xadc9e7, 0xffc388, 0.47))
+  scene.add(new HemisphereLight(0xadc9e7, 0xffc388, 0.47))
   add(scene, new DirectionalLight(0x9ecbfd, 0.256), -2, 5, 3)
   const key = add(scene, new DirectionalLight(0xffc076, 6.42), 8.32, 4.19, -23.2)
   key.target = add(scene, new Object3D(), 0, 0.36, -7.2)
