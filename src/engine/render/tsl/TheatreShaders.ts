@@ -4,7 +4,6 @@ import {
   attribute,
   cameraPosition,
   cameraProjectionMatrix,
-  cameraViewMatrix,
   clamp,
   cos,
   cross,
@@ -20,7 +19,6 @@ import {
   max,
   min,
   mix,
-  mod,
   modelViewMatrix,
   modelWorldMatrix,
   normalize,
@@ -49,7 +47,6 @@ import {
   type Node,
   type Texture,
   type UniformNode,
-  Vector3,
 } from 'three/webgpu'
 
 export interface TheatreUniforms {
@@ -61,8 +58,6 @@ export interface TheatreUniforms {
   sweep: UniformNode<'float'>
   burstTime: UniformNode<'float'>
   fit: UniformNode<'float'>
-  shutters: UniformNode<'float'>
-  wash: UniformNode<'vec3'>
   titleTexture: Texture
 }
 
@@ -76,8 +71,6 @@ export function createTheatreUniforms(titleTexture: Texture): TheatreUniforms {
     sweep: uniform(0),
     burstTime: uniform(-1),
     fit: uniform(1),
-    shutters: uniform(0),
-    wash: uniform(new Vector3(0, 0, 0)),
     titleTexture,
   }
 }
@@ -215,8 +208,7 @@ function buildLightField(st: Node<'vec2'>, u: TheatreUniforms): Node<'vec3'> {
           .mul(smoothstep(0.6, 1.0, rays)),
       )
 
-    const finalCol = u.fire.greaterThan(0.0).select(fireCol, col)
-    return finalCol.add(u.wash.mul(finalCol.z).mul(float(1.0).sub(u.fire)))
+    return u.fire.greaterThan(0.0).select(fireCol, col)
   })()
 }
 
@@ -371,10 +363,7 @@ export function createStageBeamsMaterial(u: TheatreUniforms): MeshBasicNodeMater
     return cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(p, 1.0)))
   })()
 
-  mat.colorNode = Fn(() => {
-    const tint = instanceColor
-    return mix(tint.add(u.wash.mul(tint.z)), vec3(1.0, 0.51, 0.16), u.fire)
-  })()
+  mat.colorNode = mix(instanceColor, vec3(1.0, 0.51, 0.16), u.fire)
 
   mat.opacityNode = Fn(() => {
     const st = uv()
@@ -386,43 +375,6 @@ export function createStageBeamsMaterial(u: TheatreUniforms): MeshBasicNodeMater
       .mul(vWeight)
       .mul(cone)
       .mul(float(0.63).add(exp(d.mul(d).mul(-13.0))))
-  })()
-
-  return mat
-}
-
-export function createCameraFlashesMaterial(u: TheatreUniforms): MeshBasicNodeMaterial {
-  const mat = new MeshBasicNodeMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  })
-  const aLoc = attribute<'vec3'>('aLoc', 'vec3')
-  const vPower = varying(float(0.0), 'vFlashPower')
-
-  mat.vertexNode = Fn(() => {
-    const phase = aLoc.x.mul(26.61).add(aLoc.z.mul(49.17))
-    const period = float(3.4).add(float(0.5).add(cos(phase).mul(0.5)).mul(2.7))
-    const elapsed = mod(u.now.add(phase), period)
-    vPower.assign(exp(elapsed.mul(-21.0)).mul(u.shutters))
-    const viewPos = cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(aLoc, 1.0))).toVar()
-    viewPos.xy.addAssign(positionGeometry.xy.mul(vec2(1.52, 0.69)))
-    return cameraProjectionMatrix.mul(viewPos)
-  })()
-
-  mat.colorNode = vec3(0.71, 0.88, 1.0)
-  mat.opacityNode = Fn(() => {
-    const p = uv().mul(2.0).sub(1.0)
-    const r = length(p.mul(vec2(2.23, 1.0)))
-    const spark = exp(r.mul(-13.0))
-      .mul(2.0)
-      .add(exp(r.mul(-4.0)).mul(0.31))
-      .add(
-        exp(abs(p.y).mul(-47.0))
-          .mul(max(0.0, float(1.0).sub(abs(p.x))))
-          .mul(0.42),
-      )
-    return vPower.mul(spark)
   })()
 
   return mat

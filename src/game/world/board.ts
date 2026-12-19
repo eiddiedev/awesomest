@@ -3,9 +3,23 @@ import { film } from './boardFilm'
 import { room } from './boardRoom'
 import type { FloorBuildDeps, FloorRoom } from './types'
 
-export function board({ state, materials, units, floorReflection }: FloorBuildDeps): FloorRoom {
+export function board({
+  state,
+  materials,
+  units,
+  floorReflection,
+  shadowMapScale,
+  anisotropy,
+}: FloorBuildDeps): FloorRoom {
   const scene = new Scene()
-  const { update, setFloorReflection } = room(scene, materials, units, floorReflection)
+  const { update, setFloorReflection, setShadowMapScale, setAnisotropy } = room(
+    scene,
+    materials,
+    units,
+    floorReflection,
+    shadowMapScale,
+    anisotropy,
+  )
   return {
     scene,
     bounds: [-4.13, 4.12, -13.86, -0.3],
@@ -21,6 +35,8 @@ export function board({ state, materials, units, floorReflection }: FloorBuildDe
     action: { name: '开会', point: [0, 0.762, -6.61], range: 2.4 },
     update,
     setFloorReflection,
+    setShadowMapScale,
+    setAnisotropy,
     cinematic: film(scene, materials, state),
   }
 }

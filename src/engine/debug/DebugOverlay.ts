@@ -9,7 +9,7 @@ export interface DebugOverlayDeps {
   quality: QualityManager
   assets: AssetManager
   getFloor: () => string
-  onSelectFloor: (floor: string) => void
+  onSelectFloor: (floor: string) => void | Promise<void>
 }
 
 export class DebugOverlay {
@@ -72,7 +72,9 @@ export class DebugOverlay {
       btn.type = 'button'
       btn.textContent = floor
       btn.style.cssText = this.buttonStyle(false)
-      btn.addEventListener('click', () => deps.onSelectFloor(floor))
+      btn.addEventListener('click', () => {
+        void deps.onSelectFloor(floor)
+      })
       floorRow.append(btn)
     }
 

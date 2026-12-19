@@ -29,6 +29,8 @@ export interface FloorBuildDeps {
   materials: MaterialLibrary
   units: ModelLibrary
   floorReflection?: boolean
+  shadowMapScale?: number
+  anisotropy?: number
 }
 
 export interface FloorRoom extends WalkableRoom {
@@ -40,11 +42,11 @@ export interface FloorRoom extends WalkableRoom {
   signs?: RoomSign[]
   targets?: Mesh[]
   chair?: Object3D
-  handsetScreen?: Mesh
   toggle?: () => void
   coffee?: (time: number) => void
   setFloorReflection?: (enabled: boolean) => void
-  update(clock: number, dt?: number, company?: string): void
-  cinematic?: (t: number, summary?: RehearsalSummary) => CinematicShot | null
-  promo?: (t: number) => CinematicShot
+  setShadowMapScale?: (scale: number) => void
+  setAnisotropy?: (anisotropy: number) => void
+  update(clock: number, dt?: number): void
+  cinematic?: (t: number) => CinematicShot | null
 }

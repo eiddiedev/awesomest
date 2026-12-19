@@ -7,13 +7,11 @@ import {
   InstancedMesh,
   LinearFilter,
   MathUtils,
-  Matrix4,
   Mesh,
   Object3D,
   PlaneGeometry,
 } from 'three/webgpu'
 import {
-  createCameraFlashesMaterial,
   createConfettiMaterial,
   createImpactWaveMaterial,
   createLedWallMaterial,
@@ -42,19 +40,6 @@ import { type DrawableCanvasTexture, group, panel, seed, tex } from './geo'
 
 const ease = (a: number, b: number, t: number): number => MathUtils.smoothstep(t, a, b)
 
-const channels: Record<string, string> = {
-  hall: '现场发布会',
-  social: 'X 直播发布',
-  quiet: '官网静默上线',
-}
-
-const rival = (s: RehearsalSummary): string => s.board?.find((v) => !v.player)?.name ?? ''
-const opponent = (s: RehearsalSummary): string => `原榜首 ${rival(s)}  ·  ${points(s.leader)} 分`
-const reason = (s: RehearsalSummary): string =>
-  s.parts && s.board?.some((v) => !v.player && v.parts)
-    ? decisiveFactor(s).replace(/^彩排完成　·　/, '')
-    : `智能 ${points(s.intelligence)}　/　定价 $${s.price}　/　正面舆情 ${s.sentiment}%`
-
 function typeLed(
   map: DrawableCanvasTexture,
   state: Partial<GameState>,
@@ -63,19 +48,9 @@ function typeLed(
   summary?: RehearsalSummary | null,
 ): void {
   const [phase, num, word] = frame
-  const quick = Boolean(summary?.quick)
-  const channel = quick ? (channels[summary?.channel ?? 'hall'] ?? channels.hall!) : ''
-  const model = quick ? String(summary?.name || 'CHAIR-2') : String(state.model || 'CHAIR-2')
-  const company = quick
-    ? String(summary?.company || summary?.org || '折叠智能')
-    : String(state.company || '折叠智能')
-  const accent = !quick
-    ? '#bddaff'
-    : summary?.channel === 'social'
-      ? '#ffd1f7'
-      : summary?.channel === 'quiet'
-        ? '#b2ffee'
-        : '#cce1ff'
+  const model = state.model || 'CHAIR-2'
+  const company = state.company || '折叠智能'
+  const accent = '#bddaff'
 
   map.draw((p, w, h) => {
     p.clearRect(0, 0, w, h)
@@ -122,35 +97,23 @@ function typeLed(
     switch (phase) {
       case 'standby':
       case 'premiere':
-        if (quick && summary) {
-          label(`${company}    /    ${channel}`, 108, 56, 630, accent, 1130)
-          label(model, 297, 224, 720, frost, 1210, 25)
-          band(448, 96, Math.min(span, 1080))
-          label(opponent(summary), 500, 58, 640, '#f1f5ff', Math.min(span * 0.96, 1020), 8)
-        } else {
-          label(company, 117, 50, 610, '#bdd8ff', 920)
-          label(model, 306, 218, 710, frost, 1210, 23)
-          label(
-            phase === 'standby'
-              ? 'S A N    F R A N C I S C O     /     0 8'
-              : 'W O R L D    P R E M I E R E',
-            527,
-            31,
-            540,
-            '#e5f0ff',
-            1100,
-            9,
-          )
-        }
-        break
-      case 'promo':
-        label('S A N    F R A N C I S C O', 121, 39, 620, '#c5dbff', 930, 15)
-        label('CHAIR-2', 310, 247, 750, frost, 1240, 30)
-        label('W O R L D    P R E M I E R E', 517, 32, 620, '#e5edff', 900, 11)
+        label(company, 117, 50, 610, '#bdd8ff', 920)
+        label(model, 306, 218, 710, frost, 1210, 23)
+        label(
+          phase === 'standby'
+            ? 'S A N    F R A N C I S C O     /     0 8'
+            : 'W O R L D    P R E M I E R E',
+          527,
+          31,
+          540,
+          '#e5f0ff',
+          1100,
+          9,
+        )
         break
       case 'factors':
         if (summary) {
-          label(`${model}    /    ${channel || '发布评测'}`, 88, 54, 660, '#f0f5ff', 1140)
+          label(`${model}    /    发布评测`, 88, 54, 660, '#f0f5ff', 1140)
           const col = span / 3
           const values: readonly (readonly [string, string])[] = [
             ['智能指数', points(summary.intelligence)],
@@ -177,7 +140,6 @@ function typeLed(
       case 'count':
         label('瘫坐指数即将揭晓', 109, 57, 620, '#dbeaff')
         label(String(num ?? ''), 341, 337, 700, frost, 900, 35)
-        if (quick && summary) label(opponent(summary), 532, 51, 610, '#edf5ff', 1120, 10)
         break
       case 'score':
       case 'burst':
@@ -185,12 +147,12 @@ function typeLed(
         if (summary) {
           const scoreNum = Number(num ?? 0)
           label(
-            `瘫坐指数    /    ${quick ? opponent(summary) : `原榜首 ${points(summary.leader)}`}`,
+            `瘫坐指数    /    原榜首 ${points(summary.leader)}`,
             85,
             55,
             620,
             '#f8f9ff',
-            quick ? 1280 : 1050,
+            1050,
             12,
           )
           label(points(scoreNum), 292, gold ? 334 : 297, 730, frost, 1230, 31)
@@ -198,15 +160,7 @@ function typeLed(
             p.shadowColor = '#101628'
             const width = Math.min(span, gold ? 1050 : word.length > 5 ? 692 : 530)
             band(436, 126, width)
-            label(
-              word,
-              506,
-              gold ? 77 : 96,
-              860,
-              quick && phase === 'result' && scoreNum < summary.leader ? '#ffc5c5' : '#ffffee',
-              width - 50,
-              19,
-            )
+            label(word, 506, gold ? 77 : 96, 860, '#ffffee', width - 50, 19)
           } else {
             label(model, 511, 50, 640, '#dfeaff', 880)
           }
@@ -216,19 +170,17 @@ function typeLed(
         if (summary) {
           const scoreNum = Number(num ?? 0)
           label(
-            `${quick ? `${model}    /    ` : ''}瘫坐指数    /    ${summary.tied ? '并列' : ''}第 ${summary.rank} 名`,
+            `瘫坐指数    /    ${summary.tied ? '并列' : ''}第 ${summary.rank} 名`,
             80,
             57,
             640,
-            quick ? accent : '#cbddff',
+            '#cbddff',
           )
           label(points(scoreNum), 231, 224, 720, frost)
           label(String(word ?? ''), 389, 78, 670, '#fff')
           band(456, 102)
           label(
-            quick
-              ? reason(summary)
-              : `智能 ${points(summary.intelligence)}   /   定价 $${summary.price}   /   正面舆情 ${summary.sentiment}%`,
+            `智能 ${points(summary.intelligence)}   /   定价 $${summary.price}   /   正面舆情 ${summary.sentiment}%`,
             511,
             52,
             610,
@@ -338,45 +290,6 @@ function beams(root: Group, uniforms: TheatreUniforms): LampSpecTuple[] {
   return specs
 }
 
-function cameras(
-  root: Group,
-  layout: AudienceLayout,
-  uniforms: TheatreUniforms,
-): (enabled: boolean, social: boolean) => void {
-  const geo = new PlaneGeometry(0.6, 0.6)
-  const rng = seed(872)
-  const perRow = 6
-  const total = perRow * 10
-  const locs = new Float32Array(total * 3)
-  const mat = createCameraFlashesMaterial(uniforms)
-  const o = new InstancedMesh(geo, mat, total)
-  const matrix = new Matrix4()
-
-  for (let row = 0; row < 10; row++) {
-    for (let i = 0; i < perRow; i++) {
-      const col = Math.floor((((i % 3) + rng()) * layout.count) / 3)
-      const lx = (i < 3 ? -1 : 1) * (layout.x(col) + 0.24)
-      const ly = layout.height(row) + 1.26 + 0.17 * rng()
-      const lz = layout.z(row) + 0.09
-      const idx = row * perRow + i
-      locs[idx * 3] = lx
-      locs[idx * 3 + 1] = ly
-      locs[idx * 3 + 2] = lz
-      matrix.makeTranslation(lx, ly, lz)
-      o.setMatrixAt(idx, matrix)
-    }
-  }
-  geo.setAttribute('aLoc', new InstancedBufferAttribute(locs, 3))
-  o.instanceMatrix.needsUpdate = true
-  o.visible = false
-  o.frustumCulled = false
-  root.add(o)
-  return (enabled, social) => {
-    o.visible = enabled
-    o.count = perRow * (social ? 5 : 10)
-  }
-}
-
 function fountain(root: Group, uniforms: TheatreUniforms): InstancedMesh {
   const rng = seed(5235)
   const count = 2432
@@ -441,18 +354,10 @@ export interface ShowFrameResult {
   flash: number
   live: boolean
   caption: string
-  style: string
 }
 
 export interface ShowController {
-  tick(
-    t: number,
-    realTime?: number,
-    summary?: RehearsalSummary | null,
-    poster?: boolean,
-    company?: string,
-  ): ShowFrameResult
-  promo(t: number): ShowFrameResult
+  tick(t: number, realTime?: number, summary?: RehearsalSummary | null): ShowFrameResult
   lamps: LampSpecTuple[]
   readonly playing: boolean
   duration: number
@@ -480,17 +385,6 @@ export function makeShow(
   audience(crowd, uniforms, createPhoneScreenMaterial(uniforms), layout)
   crowd.visible = false
 
-  const cut = (layout.z(4) + layout.z(5)) / 2
-  const sections = crowd.children
-    .filter((child): child is InstancedMesh => child instanceof InstancedMesh)
-    .map((inst) => {
-      let front = 0
-      const data = inst.instanceMatrix.array
-      while (front < inst.count && (data[16 * front + 14] ?? 0) < cut) front++
-      return { mesh: inst, front, all: inst.count }
-    })
-
-  const shutters = cameras(root, layout, uniforms)
   const sparks = fountain(root, uniforms)
   const impactFrame = impactEffects(root, uniforms)
   const lamps = beams(root, uniforms)
@@ -499,48 +393,28 @@ export function makeShow(
   let playing = false
   let caption = ''
 
-  function tick(
-    t: number,
-    realTime = 0,
-    summary?: RehearsalSummary | null,
-    poster = false,
-    company = state.company,
-  ): ShowFrameResult {
-    const live = t >= 0 || poster
-    const quick = Boolean(summary?.quick)
-    const style = poster ? 'promo' : quick ? summary?.channel || 'hall' : ''
-    const social = style === 'social'
-    const quiet = style === 'quiet'
+  function tick(t: number, realTime = 0, summary?: RehearsalSummary | null): ShowFrameResult {
+    const live = t >= 0
     const fit = live
       ? MathUtils.clamp(
-          ((globalThis.innerWidth || 1920) / (globalThis.innerHeight || 1080)) *
-            (poster ? 1.37 : 1.25),
+          ((globalThis.innerWidth || 1920) / (globalThis.innerHeight || 1080)) * 1.25,
           0.395,
           1,
         )
       : 1
-    const frame: CueFrame = poster ? ['promo'] : cue(t, summary)
-    const key = `${frame.join('/')}|${state.model ?? ''}|${company ?? ''}|${fit}|${style}`
+    const frame = cue(t, summary)
+    const key = `${frame.join('/')}|${state.model ?? ''}|${state.company ?? ''}|${fit}`
 
     if (last !== key) {
-      typeLed(
-        map,
-        { ...state, company: company ?? state.company ?? '折叠智能' },
-        frame,
-        fit,
-        summary,
-      )
+      typeLed(map, state, frame, fit, summary)
       last = key
       switch (frame[0]) {
-        case 'promo':
-          caption = ''
-          break
         case 'factors':
           caption = 'API 定价　·　美元 / 百万 Token'
           break
         case 'count':
         case 'score':
-          caption = quick ? `${channels[style] ?? ''}　·　瘫坐指数` : '彩排演示　·　瘫坐指数'
+          caption = '彩排演示　·　瘫坐指数'
           break
         case 'burst':
         case 'result':
@@ -549,62 +423,27 @@ export function makeShow(
             : ''
           break
         case 'end':
-          caption = summary ? (quick ? reason(summary) : decisiveFactor(summary)) : ''
+          caption = summary ? decisiveFactor(summary) : ''
           break
         default:
-          caption =
-            quick && summary
-              ? `${channels[style] ?? ''}　·　${opponent(summary)}`
-              : '现场彩排　·　旧金山'
-      }
-      floor.position.y = style ? 1.009 : 0.997
-      for (const { mesh: inst, front, all } of sections) {
-        inst.count = social ? front : all
+          caption = '现场彩排　·　旧金山'
       }
     }
 
     playing = live
-    crowd.visible = live && !quiet
+    crowd.visible = live
     uniforms.fit.value = fit
     const d = summary ? margin(summary) : -Infinity
     const gold = d >= goldMargin
     const blast = gold ? t - peak : -1
-    uniforms.now.value = poster ? realTime * 0.81 : live ? t : realTime * 0.55
+    uniforms.now.value = live ? t : realTime * 0.55
     uniforms.awe.value = d > -1 ? ease(7.61, 7.93, t) * (1 - ease(8.49, 8.8, t)) : 0
     const sink = d === 0 ? peak : 8.51
     uniforms.collapse.value = d >= 0 ? ease(sink, sink + 1.12, t) * (1 - ease(13.22, 14.8, t)) : 0
 
-    let sweep = live
+    uniforms.sweep.value = live
       ? 0.23 + 0.22 * ease(0.1, 2, t) + 0.29 * ease(4.21, 8.9, t) + 0.26 * ease(0, 0.27, blast)
       : 0
-    const wash = uniforms.wash.value.set(0, 0, 0)
-    if (poster) {
-      sweep = 0.94 + 0.13 * Math.sin(realTime * 0.74)
-      wash.set(0.047, 0.054, 0.08)
-    } else if (quick) {
-      const beat = (q: number) => Math.exp(-Math.abs(t - q) * 8)
-      const reveal = beat(peak)
-      sweep *= quiet ? 0.4 : social ? 1.14 : 1.32
-      sweep +=
-        0.4 * (beat(2.58) + beat(3.75) + reveal) +
-        (d > -1 ? 0.44 * beat(7.71) : 0) +
-        (d > 0 ? 0.4 * beat(8.51) : 0)
-      if (social) wash.set(0.37, -0.041, 0.04)
-      if (quiet) wash.set(0, 0.42, -0.45)
-      if (d < 0) {
-        const halt = ease(peak, peak + 0.16, t) * (1 - ease(13.91, 14.48, t))
-        sweep *= 1 - 0.94 * halt
-        wash.set(wash.x + 0.75 * halt, wash.y * (1 - halt), wash.z * (1 - halt) - 0.68 * halt)
-      }
-    }
-
-    uniforms.sweep.value = sweep
-    shutters(poster || Boolean(quick && !quiet), social)
-    uniforms.shutters.value = poster
-      ? 0.98
-      : d < 0 && t >= peak
-        ? 0
-        : 1.24 + 2.71 * ease(7.68, 9, t) * (1 - ease(12.81, 14.2, t))
     uniforms.fire.value = ease(0, 0.22, blast) * (1 - ease(13.54, 14.78, t))
     uniforms.flash.value = gold ? Math.exp(-Math.abs(blast) * 5) : 0
     uniforms.burstTime.value = blast
@@ -616,13 +455,11 @@ export function makeShow(
       flash: uniforms.flash.value,
       live,
       caption,
-      style,
     }
   }
 
   return {
     tick,
-    promo: (t: number) => tick(-1, t, null, true),
     lamps,
     get playing() {
       return playing

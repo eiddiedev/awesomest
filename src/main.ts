@@ -3,7 +3,6 @@ import './ui/styles/phone.css'
 import './ui/styles/view.css'
 import './ui/styles/frontier.css'
 import './ui/styles/impact.css'
-import './ui/styles/rush.css'
 
 import { type GameAppHandle, startGameApp } from './game/GameApp'
 

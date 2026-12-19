@@ -21,6 +21,7 @@ import {
 } from 'three/webgpu'
 import {
   add,
+  applyShadowScale,
   batch,
   box,
   contact,
@@ -232,7 +233,7 @@ function lathe(
   return mesh(g, shape, m, x, y, z)
 }
 
-export function deskLamp(scene: Object3D, map: Texture): () => void {
+export function deskLamp(scene: Object3D, map: Texture, shadowMapScale = 1): () => void {
   const g = group(scene, 3.156, 0, -0.048, 'lamp')
   const metal = solid(0xd0a76d, 0.235, 0.92)
   const obsidian = solid(0x292624, 0.275, 0.82)
@@ -289,7 +290,7 @@ export function deskLamp(scene: Object3D, map: Texture): () => void {
   const cone = add(g, new SpotLight(0xffa34f, 3.128, 4.31, 1.15, 0.88, 1.93), 0, 1.084, 0.139)
   cone.target = add(g, new Object3D(), -0.37, 0, 0.834)
   cone.castShadow = true
-  cone.shadow.mapSize.set(1024, 1024)
+  applyShadowScale(cone, 1024, 1024, shadowMapScale)
   cone.shadow.camera.near = 0.111
   cone.shadow.normalBias = 0.005
   cone.shadow.bias = -0.0001
@@ -456,7 +457,7 @@ export function notepad(scene: Object3D, map: Texture): void {
   contact(scene, map, -1.942, 1.445, 1.75, 1.71, 0.93)
 }
 
-export function handset(scene: Object3D, map: Texture, display: Texture): Mesh {
+export function handset(scene: Object3D, map: Texture, display: Texture): void {
   const dock = group(scene, 1.753, 0, 0.853, 'phone')
   dock.rotation.y = -0.257
   const titanium = solid(0xbcb3a7, 0.27, 0.79)
@@ -467,8 +468,7 @@ export function handset(scene: Object3D, map: Texture, display: Texture): Mesh {
   g.rotation.x = -0.23
   rounded(g, 0.538, 1.1, 0.065, 0.081, -0.034, titanium)
   rounded(g, 0.523, 1.086, 0.009, 0.078, 0.029, 0x060508)
-  const o = panel(g, flat(0xffffff, { map: display, transparent: true }), 0.499, 1.061, 0, 0, 0.046)
+  panel(g, flat(0xffffff, { map: display, transparent: true }), 0.499, 1.061, 0, 0, 0.046)
   for (const y of [0.193, 0.032]) box(g, titanium, 0.014, 0.125, 0.03, -0.271, y, 0, 0.006)
   contact(scene, map, 1.74, 0.76, 1.44, 1.113, 0.96)
-  return o
 }

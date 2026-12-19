@@ -13,7 +13,7 @@ export type CueSummary = Pick<RehearsalSummary, 'index' | 'leader'> & {
 }
 
 export type CuePhase =
-  'standby' | 'premiere' | 'factors' | 'count' | 'score' | 'burst' | 'result' | 'end' | 'promo'
+  'standby' | 'premiere' | 'factors' | 'count' | 'score' | 'burst' | 'result' | 'end'
 
 export type CueFrame =
   [CuePhase] | [CuePhase, number | string] | [CuePhase, number | string, string]

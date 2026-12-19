@@ -1,17 +1,12 @@
 import { BoxGeometry, type Group, type Object3D, type Texture, TorusGeometry } from 'three/webgpu'
 import type { MaterialLibrary } from '../../engine/core/AssetManager'
 import { rankingRows } from '../../ui/displays'
-import { type StandingEntry, weights } from '../simulation/impact'
+import { weights } from '../simulation/impact'
 import { type GameState, info } from '../simulation/model'
 import { batch, box, cyl, flat, group, half, mesh, panel, rod, shine, solid, tex } from './geo'
 import { chrome, ink, label, metal, warm } from './studio'
 
 const PI = Math.PI
-
-interface RushBoardSnapshot {
-  date?: string
-  board: StandingEntry[]
-}
 
 export function boards(scene: Object3D, materials: MaterialLibrary, state: GameState): () => void {
   const dark = '#212932'
@@ -61,12 +56,10 @@ export function boards(scene: Object3D, materials: MaterialLibrary, state: GameS
   let lastBoard = ''
 
   function refreshBoard(): void {
-    const quick = scene.userData.rushBoard as RushBoardSnapshot | undefined
-    const rows = rankingRows(quick ?? info(state))
-    const date = quick?.date || state.date
+    const rows = rankingRows(info(state))
+    const date = state.date
     const key = [
       date,
-      Boolean(quick),
       ...rows.map((i) => [i.rank, i.name, i.player, i.index, i.intelligence].join('=')),
     ].join('|')
     if (lastBoard === key) return
@@ -101,14 +94,7 @@ export function boards(scene: Object3D, materials: MaterialLibrary, state: GameS
         line(87, y + 24, 1302, y + 16, '#858e8b', 1)
       })
       put('CHAIR-2   目标', 127, 978, 59, red, 650)
-      put(
-        `→   瘫坐指数   ${quick && rows[0] ? rows[0].index.toFixed(1) : '68.0'}`,
-        663,
-        971,
-        63,
-        red,
-        650,
-      )
+      put('→   瘫坐指数   68.0', 663, 971, 63, red, 650)
       line(1082, 986, 1243, 976, red)
     })
   }

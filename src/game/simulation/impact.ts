@@ -103,9 +103,6 @@ export interface RehearsalSummary extends StandingEntry {
   board: StandingEntry[]
   leader: number
   gap: number
-  quick?: boolean | undefined
-  channel?: string | undefined
-  company?: string | undefined
 }
 
 export interface LeaderboardState {

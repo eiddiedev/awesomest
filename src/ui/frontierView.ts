@@ -1,12 +1,10 @@
 import type { SoundPlayer } from '../engine/core/AudioEngine'
 import { etching } from '../game/frontier/etchings'
-import {
-  type FrontierNewsItem,
-  type FrontierSource,
-  news,
-  projects,
-} from '../game/frontier/frontierData'
+import { type FrontierSource, projects } from '../game/frontier/frontierData'
+import { headline, newsByDate } from '../game/frontier/news'
 import { aliases, clayIndex, millennium, ten } from '../game/simulation/challenges'
+
+export { headline }
 
 export interface FrontierViewOptions {
   day?: string | undefined
@@ -17,8 +15,7 @@ export interface FrontierViewOptions {
 
 export const edition = '2026-12-15'
 
-const byDate = (day: string): FrontierNewsItem[] => news.filter((n) => n.date <= day)
-export const headline = (day: string): string => byDate(day)[0]?.short || '前沿日报'
+const byDate = newsByDate
 
 const stamp = (date: string): string => date.replaceAll('-', '.')
 const ids = Object.keys(projects)

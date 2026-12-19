@@ -27,7 +27,20 @@ import {
 import type { MaterialLibrary, PbrMaterialKey } from '../../engine/core/AssetManager'
 import { type RehearsalSummary, rehearsal } from '../simulation/impact'
 import type { AudienceLayout } from './audience'
-import { type BatchBuilder, batch, flat, gradient, group, halo, panel, seed, tex } from './geo'
+import {
+  applySceneAnisotropy,
+  applyShadowScale,
+  type BatchBuilder,
+  batch,
+  flat,
+  gradient,
+  group,
+  halo,
+  panel,
+  seed,
+  setDefaultAnisotropy,
+  tex,
+} from './geo'
 import { makeShow, type ShowController, type ShowFrameResult } from './theatreShow'
 import type { CinematicShot, FloorBuildDeps, FloorRoom } from './types'
 
@@ -528,7 +541,7 @@ function install(
     p.fillText('开发布会', 34, 181)
     p.fillStyle = '#829eb1'
     p.font = '500 31px Arial'
-    p.fillText('彩排模式', 36, 241)
+    p.fillText('现场彩排', 36, 241)
     p.fillStyle = '#81efd4'
     p.beginPath()
     p.roundRect(36, 298, 600, 98, 15)
@@ -550,7 +563,13 @@ function install(
   }
 }
 
-export function theatre({ state, materials }: Partial<FloorBuildDeps> = {}): FloorRoom {
+export function theatre({
+  state,
+  materials,
+  shadowMapScale = 1,
+  anisotropy = 4,
+}: Partial<FloorBuildDeps> = {}): FloorRoom {
+  setDefaultAnisotropy(anisotropy)
   const scene = new Scene()
   scene.background = new Color(0x080b13)
   scene.environmentIntensity = 0.14
@@ -564,7 +583,7 @@ export function theatre({ state, materials }: Partial<FloorBuildDeps> = {}): Flo
   key.position.set(4, 10, -3.1)
   key.target.position.set(0, 0.3, 1)
   key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
+  applyShadowScale(key, 1024, 1024, shadowMapScale)
   Object.assign(key.shadow.camera, {
     left: -11,
     right: 11,
@@ -590,52 +609,26 @@ export function theatre({ state, materials }: Partial<FloorBuildDeps> = {}): Flo
   let time = 0
   let summary: RehearsalSummary | null = null
 
-  function lights({ fire, flash, live, style }: ShowFrameResult): void {
-    const quiet = style === 'quiet'
-    const social = style === 'social'
-    const opening = style === 'promo'
-    hemi.intensity = opening ? 0.38 : quiet ? 0.34 : live ? 0.599 : 1.05
-    key.intensity = opening ? 0.47 : quiet ? 0.41 : live ? 0.71 : 1.38
-    spill.intensity = (opening ? 247 : quiet ? 115 : live ? 198 : 151) + fire * 117 + flash * 569
-    const cold = 1 - fire
-    spill.color.setRGB(
-      0.12 + 0.87 * fire + (social ? 0.26 : 0) * cold,
-      0.235 + 0.064 * fire + (quiet ? 0.47 : 0) * cold,
-      1 - 0.928 * fire,
-    )
+  function lights({ fire, flash, live }: ShowFrameResult): void {
+    hemi.intensity = live ? 0.599 : 1.05
+    key.intensity = live ? 0.71 : 1.38
+    spill.intensity = (live ? 198 : 151) + fire * 117 + flash * 569
+    spill.color.setRGB(0.12 + 0.87 * fire, 0.235 + 0.064 * fire, 1 - 0.928 * fire)
     rim.intensity = live ? 3.16 : 12.7
   }
 
-  function update(t: number, _dt?: number, company?: string): void {
+  function update(t: number): void {
     time = t
-    if (!show.playing) lights(show.tick(-1, t, undefined, false, company))
+    if (!show.playing) lights(show.tick(-1, t))
   }
 
-  function promo(t: number): CinematicShot {
-    summary = null
-    lights(show.promo(t))
-    const aspect = (globalThis.innerWidth || 1920) / (globalThis.innerHeight || 1080)
-    const wide = MathUtils.smoothstep(aspect, 0.72, 1.57)
-    const x = -0.48 - 7.32 * wide + 0.34 * Math.sin(t * 0.17)
-    const z = 11.04 + 0.22 * Math.cos(t * 0.19)
-    const fov = (2 * Math.atan(0.79 / clamp(aspect, 1.39, 2.15)) * 180) / PI
-    const turn =
-      Math.atan2(-x, z + 8) - Math.atan(0.46 * wide * Math.tan((fov * PI) / 360) * aspect)
-    return {
-      eye: [x, 5.48 - HEIGHT + 0.09 * Math.sin(t * 0.23), z - REAR],
-      look: [x + (z + 8) * Math.tan(turn), 3.01 - HEIGHT + 0.07 * Math.sin(0.25 * t), -8 - REAR],
-      fov,
-      caption: '',
-    }
-  }
-
-  function cinematic(t: number, overrideSummary?: RehearsalSummary): CinematicShot | null {
+  function cinematic(t: number): CinematicShot | null {
     if (t < 0 || t >= show.duration) {
       summary = null
       lights(show.tick(-1, time))
       return null
     }
-    summary ??= overrideSummary ? structuredClone(overrideSummary) : rehearsal(state)
+    summary ??= rehearsal(state)
     const frame = show.tick(t, time, summary)
     lights(frame)
     const aspect = (globalThis.innerWidth || 1920) / (globalThis.innerHeight || 1080)
@@ -649,12 +642,19 @@ export function theatre({ state, materials }: Partial<FloorBuildDeps> = {}): Flo
   }
 
   update(0)
+  applySceneAnisotropy(scene, anisotropy)
 
   return {
     scene,
     update,
+    setShadowMapScale(scale: number) {
+      applyShadowScale(key, 1024, 1024, scale)
+    },
+    setAnisotropy(value: number) {
+      setDefaultAnisotropy(value)
+      applySceneAnisotropy(scene, value)
+    },
     cinematic,
-    promo,
     bounds: [-10.46, 10.46, -18.394, -0.3],
     obstacles: [
       [-11, -1.837, -4.227, -0.29],

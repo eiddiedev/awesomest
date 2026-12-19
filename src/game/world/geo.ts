@@ -7,11 +7,12 @@ import {
   Color,
   type ColorRepresentation,
   CylinderGeometry,
+  type DirectionalLight,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
   type Material,
-  type Matrix4,
+  Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
   type MeshBasicNodeMaterialParameters,
@@ -19,6 +20,7 @@ import {
   Object3D,
   PlaneGeometry,
   SphereGeometry,
+  type SpotLight,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -115,7 +117,7 @@ export const cyl = (
   y = 0,
   z = 0,
   rr = r,
-  n = 48,
+  n = 24,
 ): Mesh => mesh(root, new CylinderGeometry(r, rr, h, n), m, x, y, z)
 
 export const panel = (
@@ -169,13 +171,25 @@ export interface DrawableCanvasTexture extends CanvasTexture {
   draw(fn: CanvasDrawer): void
 }
 
+let defaultAnisotropy = 4
+
+export function getDefaultAnisotropy(): number {
+  return defaultAnisotropy
+}
+
+export function setDefaultAnisotropy(anisotropy: number): void {
+  if (Number.isFinite(anisotropy) && anisotropy >= 1) {
+    defaultAnisotropy = Math.round(anisotropy)
+  }
+}
+
 export function tex(w: number, h: number, draw?: CanvasDrawer): DrawableCanvasTexture {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
   const t = new CanvasTexture(c) as DrawableCanvasTexture
   t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = defaultAnisotropy
   const p = c.getContext('2d')!
   t.draw = (fn: CanvasDrawer) => {
     p.save()
@@ -358,6 +372,140 @@ export function batch(
       return o
     },
   }
+}
+
+export interface ModelPlacement {
+  x: number
+  y: number
+  z: number
+  ry?: number
+  rx?: number
+  rz?: number
+  scale?: number | readonly [number, number, number]
+}
+
+export interface InstanceModelOptions {
+  castShadow?: boolean
+  receiveShadow?: boolean
+  name?: string
+}
+
+/**
+ * Create one InstancedMesh per Mesh inside `template` and place all instances in a single draw call
+ * per sub-mesh. Reads `template` without mutating it.
+ *
+ * Ownership note: the returned InstancedMeshes share geometry and material references owned by
+ * `AssetManager`'s template model (`units[key]`). Disposing both the scene and `AssetBundle`
+ * during shutdown is safe, but avoid disposing a single room scene if the shared template will be
+ * reused afterwards.
+ */
+export function instanceModel(
+  root: Object3D,
+  template: Object3D,
+  placements: readonly ModelPlacement[],
+  options: InstanceModelOptions = {},
+): InstancedMesh[] {
+  if (!placements.length) return []
+  template.updateMatrixWorld(true)
+  const invRoot = template.matrixWorld.clone().invert()
+  const parts: { mesh: Mesh; localMatrix: Matrix4 }[] = []
+  template.traverse((child) => {
+    if (!(child instanceof Mesh)) return
+    const localMatrix = new Matrix4().multiplyMatrices(invRoot, child.matrixWorld)
+    parts.push({ mesh: child, localMatrix })
+  })
+  if (!parts.length) return []
+
+  const helper = new Object3D()
+  const instanceMatrix = new Matrix4()
+  const placementMatrices = placements.map((p) => {
+    helper.position.set(p.x, p.y, p.z)
+    helper.rotation.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0)
+    if (p.scale === undefined || typeof p.scale === 'number') {
+      helper.scale.setScalar(p.scale ?? 1)
+    } else {
+      helper.scale.set(p.scale[0], p.scale[1], p.scale[2])
+    }
+    helper.updateMatrix()
+    return helper.matrix.clone()
+  })
+
+  const created: InstancedMesh[] = []
+  for (const part of parts) {
+    const inst = new InstancedMesh(part.mesh.geometry, part.mesh.material, placements.length)
+    for (let i = 0; i < placementMatrices.length; i++) {
+      instanceMatrix.multiplyMatrices(placementMatrices[i]!, part.localMatrix)
+      inst.setMatrixAt(i, instanceMatrix)
+    }
+    inst.instanceMatrix.needsUpdate = true
+    inst.computeBoundingSphere()
+    inst.castShadow = options.castShadow ?? part.mesh.castShadow
+    inst.receiveShadow = options.receiveShadow ?? part.mesh.receiveShadow
+    if (options.name) inst.name = options.name
+    root.add(inst)
+    created.push(inst)
+  }
+  return created
+}
+
+const MIN_SHADOW_SIZE = 512
+
+/**
+ * Scale a directional/spot light shadow map relative to its baseline resolution, aligned to 64px
+ * and clamped to at least 512px per axis. Properly disposes the previous shadow map so static
+ * (`autoUpdate = false`) shadow maps re-bake on the next frame at the new size.
+ */
+export function applyShadowScale(
+  light: DirectionalLight | SpotLight,
+  baseWidth: number,
+  baseHeight: number,
+  scale = 1,
+): void {
+  const s = Number.isFinite(scale) && scale > 0 ? scale : 1
+  const w = Math.max(MIN_SHADOW_SIZE, Math.round((baseWidth * s) / 64) * 64)
+  const h = Math.max(MIN_SHADOW_SIZE, Math.round((baseHeight * s) / 64) * 64)
+  const shadow = light.shadow
+  if (shadow.mapSize.x === w && shadow.mapSize.y === h) {
+    if (!shadow.autoUpdate && !shadow.map) shadow.needsUpdate = true
+    return
+  }
+  if (shadow.map) {
+    shadow.map.dispose()
+    shadow.map = null
+  }
+  shadow.mapSize.set(w, h)
+  shadow.needsUpdate = true
+}
+
+/**
+ * Update anisotropy on all standard/canvas textures referenced by meshes and sprites under `root`.
+ * Skips render target, cube, and depth textures.
+ */
+export function applySceneAnisotropy(root: Object3D, anisotropy: number): void {
+  if (!Number.isFinite(anisotropy) || anisotropy < 1) return
+  const next = Math.round(anisotropy)
+  const seen = new Set<Texture>()
+  root.traverse((obj) => {
+    const candidate = obj as Object3D & { material?: Material | Material[] }
+    if (!candidate.material) return
+    const list = Array.isArray(candidate.material) ? candidate.material : [candidate.material]
+    for (const mat of list) {
+      for (const value of Object.values(mat as unknown as Record<string, unknown>)) {
+        if (!value || typeof value !== 'object' || !('isTexture' in value)) continue
+        const t = value as Texture & {
+          isRenderTargetTexture?: boolean
+          isCubeTexture?: boolean
+          isDepthTexture?: boolean
+        }
+        if (seen.has(t) || t.isRenderTargetTexture || t.isCubeTexture || t.isDepthTexture) continue
+        seen.add(t)
+        if (t.anisotropy !== next) {
+          t.anisotropy = next
+          t.needsUpdate = true
+        }
+      }
+    }
+  })
 }
 
 export function dispose(scene: Object3D): void {

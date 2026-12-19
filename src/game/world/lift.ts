@@ -226,6 +226,7 @@ export function elevatorTrip(
   lift: ElevatorHandle,
   dock: (dest: FloorId) => void,
   sound: SoundPlayer,
+  isReady?: () => boolean,
 ): (dt: number) => TripStep {
   me.stop()
   me.zoom = 1
@@ -237,6 +238,7 @@ export function elevatorTrip(
   const { smoothstep, lerp, clamp } = MathUtils
   let elapsed = 0
   let closing = false
+  let waiting = false
   let docked = false
   let opening = false
 
@@ -255,7 +257,16 @@ export function elevatorTrip(
     }
     if (t < 0.83) return { door: clamp(1 - t / 0.83, 0, 1) }
     if (!docked) {
-      sound('cabin')
+      if (isReady && !isReady()) {
+        if (!waiting) {
+          sound('cabin')
+          lift.set(level, to > from ? '▲   UP' : '▼   DOWN')
+          waiting = true
+        }
+        elapsed = 0.49 + 0.83
+        return { door: 0 }
+      }
+      if (!waiting) sound('cabin')
       dock(dest)
       docked = true
     }

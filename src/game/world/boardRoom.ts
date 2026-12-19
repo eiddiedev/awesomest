@@ -38,7 +38,15 @@ import type { MaterialLibrary, ModelLibrary } from '../../engine/core/AssetManag
 import { applyBoardroomHaze, createBoardMotesMesh } from '../../engine/render/tsl/BoardShaders'
 import { createFloorGloss } from '../../engine/render/tsl/FloorGloss'
 import { bay, createBayGlazingMaterial } from './bay'
-import { flat, halo, seed, tex } from './geo'
+import {
+  applySceneAnisotropy,
+  applyShadowScale,
+  flat,
+  halo,
+  seed,
+  setDefaultAnisotropy,
+  tex,
+} from './geo'
 
 const pi = Math.PI
 const half = pi / 2
@@ -435,15 +443,14 @@ function seating(R: BoardRig, palette: BoardPalette): void {
   frame()
 }
 
-function windowLight(scene: Scene): void {
+function windowLight(scene: Scene, shadowMapScale = 1): DirectionalLight {
   const sky = new HemisphereLight(0xd5e2ff, 0xb78c72, 0.86)
   scene.add(sky)
   const sun = new DirectionalLight(0xffe4b4, 5.12)
   sun.position.set(-11, 4.169, -14.142)
   sun.target.position.set(0, 0.385, -8.73)
   sun.castShadow = true
-  const mobile = typeof innerWidth !== 'undefined' && innerWidth < 800
-  sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048)
+  applyShadowScale(sun, 2048, 2048, shadowMapScale)
   Object.assign(sun.shadow.camera, {
     left: -6.8,
     right: 6.8,
@@ -466,6 +473,7 @@ function windowLight(scene: Scene): void {
   edge.position.set(3.66, 3.17, -8.88)
   edge.target.position.set(4.445, 0.967, -8.91)
   scene.add(edge, edge.target)
+  return sun
 }
 
 function motes(scene: Scene): (t: number) => void {
@@ -578,6 +586,8 @@ function wallMark(R: BoardRig): void {
 export interface BoardRoomHandle {
   update: (t: number) => void
   setFloorReflection: (enabled: boolean) => void
+  setShadowMapScale: (scale: number) => void
+  setAnisotropy: (anisotropy: number) => void
 }
 
 export function room(
@@ -585,11 +595,15 @@ export function room(
   materials: MaterialLibrary,
   units: ModelLibrary,
   floorReflection?: boolean,
+  shadowMapScale?: number,
+  anisotropy = 4,
 ): BoardRoomHandle {
+  setDefaultAnisotropy(anisotropy)
   scene.environmentIntensity = 0.34
   const cities = outside(scene)
   const air = motes(scene)
-  windowLight(scene)
+  const mobile = typeof innerWidth !== 'undefined' && innerWidth < 800
+  const sun = windowLight(scene, shadowMapScale ?? (mobile ? 0.5 : 1))
 
   const raw = (color: ColorRepresentation, roughness = 0.45, metalness = 0.03) =>
     new MeshStandardNodeMaterial({ color, roughness, metalness })
@@ -809,6 +823,8 @@ export function room(
     scene.add(plant)
   }
 
+  applySceneAnisotropy(scene, anisotropy)
+
   return {
     update(t: number) {
       cities(t)
@@ -817,6 +833,13 @@ export function room(
     setFloorReflection(enabled: boolean) {
       gloss.mesh.userData.floorGlossEnabled = enabled
       gloss.setEnabled(enabled)
+    },
+    setShadowMapScale(scale: number) {
+      applyShadowScale(sun, 2048, 2048, scale)
+    },
+    setAnisotropy(value: number) {
+      setDefaultAnisotropy(value)
+      applySceneAnisotropy(scene, value)
     },
   }
 }

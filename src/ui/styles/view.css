@@ -441,3 +441,150 @@ button:focus-visible {
     font-size: 11px;
   }
 }
+
+/* WebGPU / WebGL 设备丢失恢复横幅 */
+.device-lost-banner {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(760px, calc(100vw - 24px));
+  padding: 12px 14px 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #ebb57266;
+  background: linear-gradient(135deg, #101927f2, #171514f2);
+  color: #fcf7ee;
+  box-shadow:
+    0 12px 36px #00000080,
+    inset 0 1px 0 #ffffff1a;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: device-lost-in 0.22s ease-out;
+}
+@keyframes device-lost-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.device-lost-banner__body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.device-lost-banner__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #ffca7b;
+  background: #ffca7b1f;
+  border: 1px solid #ffca7b44;
+}
+.device-lost-banner__copy {
+  min-width: 0;
+}
+.device-lost-banner__title {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: #ffebc3;
+}
+.device-lost-banner__desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d9d6cf;
+  word-break: break-word;
+}
+.device-lost-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.device-lost-banner__btn {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.device-lost-banner__btn--primary {
+  background: #ffebc3;
+  color: #241911;
+}
+.device-lost-banner__btn--primary:hover {
+  background: #fff3da;
+}
+.device-lost-banner__btn--secondary {
+  background: #ffffff14;
+  color: #fcf7ee;
+  border: 1px solid #ffffff2b;
+}
+.device-lost-banner__btn--secondary:hover {
+  background: #ffffff24;
+}
+.device-lost-banner__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: transparent;
+  color: #d9d6cf;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.device-lost-banner__close:hover {
+  background: #ffffff1a;
+  color: #fff;
+}
+@media (max-width: 680px) {
+  .device-lost-banner {
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+  .device-lost-banner__body {
+    flex-basis: calc(100% - 40px);
+  }
+  .device-lost-banner__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .device-lost-banner__actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .device-lost-banner__btn {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device-lost-banner {
+    animation: none;
+  }
+}

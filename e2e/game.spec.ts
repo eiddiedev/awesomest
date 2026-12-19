@@ -84,12 +84,18 @@ for (const forceWebGL of [false, true]) {
   )
 }
 
-test('36F core overlays (Impact, Frontier, Rush) and Debug HUD work without runtime errors', async ({
-  page,
-}) => {
+test('36F opens directly and supports Impact, Frontier and all four floors', async ({ page }) => {
   const errors = collectErrors(page)
-  await page.goto('/?backend=webgl&debug=1')
+  // Old bookmarks and the former shortcut must leave the player in the office.
+  await page.goto('/?backend=webgl&debug=1&mode=rush#rush')
   await expect(page.locator('#boot')).toBeHidden({ timeout: 30_000 })
+
+  await expect(page.locator('body')).toHaveAttribute('data-floor', '36F')
+  await expect(page.locator('#hud')).toBeVisible()
+  await expect(page.locator('#hud [data-id="rush"]')).toHaveCount(0)
+  await page.keyboard.press('q')
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'walk')
+  await expect(page.locator('#surface')).toBeHidden()
 
   // Debug HUD is visible and reports live stats
   const debugHud = page.locator('#debug-hud')
@@ -110,21 +116,18 @@ test('36F core overlays (Impact, Frontier, Rush) and Debug HUD work without runt
   await page.keyboard.press('Escape')
   await expect(page.locator('#surface')).toBeHidden()
 
-  // Enter Rush Mode via shortcut Q and start playing on 36F
-  await page.keyboard.press('q')
-  await expect(page.locator('.rs[data-phase="home"]')).toBeVisible()
-  await page.locator('[data-r="start"]').click()
-  await expect(page.locator('.rs[data-phase="walk"]')).toBeVisible()
-  await expect(page.locator('.rs[data-floor="36F"]')).toBeVisible()
-  await page.locator('[data-r="pause"]').click()
-  await page.locator('[data-r="quit"]').click()
-  await page.locator('[data-r="exit"]').click()
-  await expect(page.locator('#surface')).toBeHidden()
-
   // Jump across all 4 floors via Debug HUD to ensure every TSL shader compiles cleanly
   for (const floor of ['32F', '8F', 'B3', '36F']) {
     await debugHud.locator('button', { hasText: new RegExp(`^${floor}$`) }).click()
     await expect(page.locator('body')).toHaveAttribute('data-floor', floor)
+    if (floor === '8F') {
+      await page.locator('#hud [data-id="guide"]').click()
+      await page.locator('#hud [data-id="play"]').click()
+      await expect(page.locator('#film')).toContainText('现场彩排')
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#film')).toBeHidden()
+      await expect(page.locator('#hud')).toBeVisible()
+    }
     await page.waitForTimeout(250)
   }
 

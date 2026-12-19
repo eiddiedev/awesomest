@@ -19,6 +19,7 @@ import { glyph, monitors, silk } from '../../ui/displays'
 import type { GameState } from '../simulation/model'
 import { base, cup, deskLamp, handset, keyboard, notepad } from './deskProps'
 import {
+  applyShadowScale,
   ball,
   batch,
   box,
@@ -26,6 +27,7 @@ import {
   cyl,
   type DrawableCanvasTexture,
   flat,
+  getDefaultAnisotropy,
   gradient,
   group,
   half,
@@ -134,7 +136,7 @@ function terminal(state: GameState): DrawableCanvasTexture {
     p.fill()
     for (let i = 0; i < 8; i++) glyph(p, i, 726 + i * 125, 781, 99, 1)
   })
-  screenTex.anisotropy = 8
+  screenTex.anisotropy = getDefaultAnisotropy()
   return screenTex
 }
 
@@ -255,8 +257,8 @@ function executiveChair(room: Object3D, materials: MaterialLibrary, x: number, z
 export interface DeskHandle {
   chair: Group
   toggle: () => void
-  handsetScreen: Mesh
   meter: (t: number) => void
+  setShadowMapScale: (scale: number) => void
 }
 
 export function desk(
@@ -264,6 +266,7 @@ export function desk(
   materials: MaterialLibrary,
   state: GameState,
   map: Texture,
+  shadowMapScale = 1,
 ): DeskHandle {
   const area = group(scene, -1.05, 0, -9.25)
   const { phone } = monitors(state)
@@ -304,7 +307,7 @@ export function desk(
   cup(mug, map)
   const tel = group(surface, 0.353, 0, -0.08)
   tel.scale.setScalar(0.237)
-  const handsetScreen = handset(tel, map, phone)
+  handset(tel, map, phone)
   base(surface, 0.77, 0.014, 0.123, 0.162, 0.163, 1)
   base(surface, 0, 0.01, -0.21, 0.47, 0.241, 0.016)
 
@@ -330,16 +333,25 @@ export function desk(
   }
   const lamp = group(surface, -2.497, 0, -0.216, 'lamp')
   lamp.scale.setScalar(0.317)
-  const toggle = deskLamp(lamp, map)
+  const toggle = deskLamp(lamp, map, shadowMapScale)
+  let lampSpot: SpotLight | null = null
   lamp.traverse((l) => {
     if (l instanceof PointLight || l instanceof SpotLight) {
       l.intensity *= 0.24
       l.distance *= 0.55
+      if (l instanceof SpotLight && l.castShadow) lampSpot = l
     }
   })
   const chair = executiveChair(area, materials, 0, 1.132)
   contact(area, map, 0, 1.124, 1.6, 1.41, 0.86)
-  return { chair, toggle, handsetScreen, meter: telemetry(surface) }
+  return {
+    chair,
+    toggle,
+    meter: telemetry(surface),
+    setShadowMapScale(scale: number) {
+      if (lampSpot) applyShadowScale(lampSpot, 1024, 1024, scale)
+    },
+  }
 }
 
 // Second panel on a pivot mount. The model index lives on the physical dry-erase board.
