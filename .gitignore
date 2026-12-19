@@ -9,3 +9,8 @@ test-results/
 .DS_Store
 .idea/
 .vscode/
+
+# Local recordings, archives and duplicate competition packages
+/archive/
+/交付/
+/preview/*.mp4

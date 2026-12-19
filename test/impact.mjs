@@ -1,0 +1,118 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+
+const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1366,height:768}})
+const errors=[]
+const save=process.argv.includes('--preview')
+const $=selector=>page.locator(selector)
+const open=path=>page.goto(pathToFileURL(process.cwd()+'/'+path).href)
+const click=id=>$(`[data-id="${id}"]:visible`).click()
+const preset=i=>$(`[data-preset="${i}"]`).click()
+const mode=id=>$(`body[data-mode="${id}"]`).waitFor({state:'attached'})
+const shot=async name=>{
+ if(!save)return
+ await page.waitForTimeout(330)
+ await page.screenshot({path:'preview/'+name+'.png'})
+}
+const total=async v=>assert.equal(await $('[data-total]').textContent(),v)
+page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+page.on('request',r=>{if(r.url().startsWith('http'))errors.push(r.url())})
+page.setDefaultTimeout(45000)
+// Detect synthesized finale signatures without recording the user's computer audio.
+await page.addInitScript(()=>{
+ const f=AudioParam.prototype.exponentialRampToValueAtTime
+ window.ramps=[]
+ AudioParam.prototype.exponentialRampToValueAtTime=function(value,t){
+  window.ramps.push([this.value,value])
+  return f.call(this,value,t)
+ }
+})
+try{
+ await open('preview/瘫坐指数.html')
+ await total('68.0')
+ await shot('impact')
+ for(const [i,v,r] of [[1,'71.3','01'],[2,'64.7','02'],[3,'57.0','06'],[4,'50.0','06']]){
+  await preset(i);await total(v)
+  assert.equal(await $('.ix-mine td').first().textContent(),r)
+  assert.equal(await $('.ix-mine td').last().textContent(),v)
+ }
+ assert.match(await $('[data-loss]').textContent(),/6\.0/)
+ await preset(2)
+ await $('input[name=price]').press('ArrowLeft')
+ assert.equal(await $('[data-value=price]').textContent(),'$15.9')
+ const price=$('input[name=price]')
+ await price.fill('15')
+ await total('65.0')
+ assert.match(await $('[data-verdict]').textContent(),/并列第 1 名/)
+ await $('.ix-info').click()
+ await $('.ix-rules:visible').waitFor()
+ await $('.ix-info').click()
+ await preset(0)
+ for(const [width,height] of [[840,512],[801,640],[320,650],[390,844]]){
+  await page.setViewportSize({width,height})
+  assert.ok(await $('.ix').evaluate(el=>el.scrollWidth===el.clientWidth))
+ }
+ await shot('impact-mobile')
+ await $('[data-replay]').click()
+ await $('[data-verdict]').filter({hasText:'仿佛'}).waitFor()
+ await total('68.0')
+ assert.ok(await page.evaluate(()=>ramps.some(([,value])=>value===110)))
+ await $('[data-replay]').click()
+ console.log('standalone, mobile, audio, presets and tie passed')
+ await page.setViewportSize({width:1280,height:768})
+ await open('index.html')
+ await $('#boot').waitFor({state:'hidden'})
+ await page.keyboard.press('i');await mode('impact')
+ await preset(4);await page.keyboard.press('Escape')
+ await mode('walk')
+ await page.keyboard.press('c');await mode('desktop')
+ await $('.os-dock [data-do="app:board"]').click()
+ assert.match(await $('.os-player .os-score').innerText(),/64\.1/)
+ await shot('impact-board')
+ await $('[data-do="open:impact"]:visible').first().click()
+ await mode('impact');await total('68.0')
+ await preset(2)
+ await total('64.7')
+ await $('[data-apply]').click()
+ await mode('seat')
+ await page.keyboard.press('i')
+ await mode('impact')
+ await total('64.7')
+ await page.keyboard.press('Escape')
+ await click('desktop')
+ await $('.os-dock [data-do="app:board"]').click()
+ assert.match(await $('.os-player .os-score').innerText(),/64\.1/)
+ await page.keyboard.press('Escape')
+ await click('stand')
+ console.log('36F preview, apply, cancellation and unchanged live market passed')
+ await click('lift')
+ await $('body[data-cabin=true][data-walking=false]').waitFor({state:'attached'})
+ await click('8F')
+ await $('body[data-floor="8F"][data-cabin=false][data-walking=false][data-mode="walk"]').waitFor({state:'attached'})
+ await click('guide')
+ await click('impact');await mode('impact');await total('64.7')
+ await page.evaluate(()=>{ramps.length=0})
+ await $('[data-apply]').click()
+ await mode('film')
+ await $('#film span').filter({hasText:'瘫坐指数 64.7'}).waitFor()
+ await shot('impact-miss')
+ assert.match(await $('#film span').textContent(),/落后榜首 0\.3/)
+ assert.ok(await page.evaluate(()=>ramps.some(([,v])=>v===112)&&!ramps.some(([,v])=>v===110||v===78)))
+ await click('skip')
+ await mode('walk');await click('impact')
+ await preset(0)
+ await $('[data-apply]').click()
+ await mode('film')
+ await $('#film span').filter({hasText:'瘫坐指数 68.0'}).waitFor()
+ assert.ok(await page.evaluate(()=>ramps.some(([,v])=>v===110)&&ramps.some(([,v])=>v===78)))
+ await $('#film span').filter({hasText:'舆情项'}).waitFor()
+ await mode('walk')
+ assert.deepEqual(errors,[])
+ console.log('8F losing, skip, golden finish, final factor and audio events passed')
+} catch(e){
+ console.log(await $('body').evaluate(b=>[b.dataset,b.innerText.slice(0,450)]))
+ await page.screenshot({path:'/tmp/impact-issue.png'})
+ throw e
+} finally {await browser.close()}
