@@ -1,8 +1,16 @@
 * text=auto eol=lf
+
+# Binary 3D / media / document assets (configure Git LFS when storing large source files)
 *.glb binary
+*.gltf text eol=lf
+*.bin binary
 *.ktx2 binary
 *.hdr binary
+*.exr binary
 *.webp binary
 *.png binary
 *.jpg binary
 *.ogg binary
+*.mp3 binary
+*.docx binary
+*.pdf binary

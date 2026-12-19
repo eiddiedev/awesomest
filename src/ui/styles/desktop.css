@@ -1,0 +1,1712 @@
+/* Scoped to the CEO's computer. The desktop and the game HUD have independent type scales. */
+.fold-os {
+  --fg: #f1f4f4;
+  --muted: #a0aebf;
+  --line: rgba(208, 230, 255, 0.119);
+  --mint: #89e5ce;
+  --paper: #18212c;
+  --glass: rgba(18, 27, 40, 0.68);
+  --gutter: clamp(21px, 2.15vw, 34px);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  color-scheme: dark;
+  color: var(--fg);
+  background: #273e54;
+  font:
+    14px / 1.5 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+.fold-os * {
+  box-sizing: border-box;
+}
+.fold-os [hidden] {
+  display: none !important;
+}
+.fold-os :is(h2, h3, p) {
+  margin: 0;
+  line-height: 1.42;
+  color: inherit;
+  text-wrap: pretty;
+}
+.fold-os b,
+.fold-os strong {
+  font-weight: 630;
+}
+.fold-os small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.fold-os h2 {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+}
+.fold-os h3 {
+  font-size: 16px;
+  font-weight: 630;
+}
+.fold-os input,
+.fold-os button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  font: inherit;
+  text-shadow: none;
+  letter-spacing: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.fold-os button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  touch-action: manipulation;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s,
+    transform 0.18s;
+}
+.fold-os button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.fold-os button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+.fold-os :is(button, input, summary):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.fold-os .os-icon {
+  width: var(--is);
+  height: var(--is);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.72;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fold-os .os-wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  pointer-events: none;
+}
+.fold-os .os-menu,
+.fold-os .os-dropdown,
+.fold-os .os-dock,
+.fold-os .os-window,
+.fold-os .os-toast,
+.fold-os .os-home {
+  -webkit-backdrop-filter: saturate(136%) blur(24px);
+  backdrop-filter: saturate(136%) blur(24px);
+}
+.fold-os .os-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(4px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 4px
+    max(14px, env(safe-area-inset-left));
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(11, 19, 35, 0.59);
+  border-bottom: 1px solid #cae6ff20;
+  flex: none;
+}
+.fold-os .os-menu button,
+.fold-os .os-wide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  min-height: 31px;
+}
+.fold-os .os-menu button:hover:not(:disabled),
+.fold-os .os-tool:hover:not(:disabled),
+.fold-os .os-dropdown button:hover {
+  background: #c1dfff1f;
+  color: white;
+}
+.fold-os .os-system {
+  gap: 9px;
+}
+.fold-os .os-system-short {
+  display: none;
+}
+.fold-os .os-space {
+  flex: 1;
+}
+.fold-os .os-exit {
+  background: #dfefff20;
+  box-shadow: inset 0 0 0 1px #dfefff18;
+}
+.fold-os .os-dropdown {
+  position: absolute;
+  top: calc(43px + env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 5;
+  display: grid;
+  width: 216px;
+  max-height: calc(100% - 50px - env(safe-area-inset-top));
+  overflow: auto;
+  padding: 6px;
+  border-radius: 14px;
+  background: #1b2737ed;
+  border: 1px solid #dce7ff33;
+  box-shadow: 0 16px 44px #03081565;
+  animation: os-fade 0.17s ease-out both;
+}
+.fold-os .os-dropdown button {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.fold-os .os-dropdown button .os-glyph ~ svg {
+  margin-left: auto;
+  color: var(--mint);
+}
+.fold-os .os-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 5px;
+}
+.fold-os .os-work {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.fold-os .os-home {
+  display: flex;
+  flex-direction: column;
+  justify-self: start;
+  align-self: start;
+  margin: var(--gutter);
+  padding: 17px 21px 20px;
+  width: min(250px, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100% - 2 * var(--gutter));
+  overflow: auto;
+  border: 1px solid #dce7ff33;
+  border-radius: 17px;
+  background: var(--glass);
+  box-shadow: 0 9px 26px #070d1c2e;
+}
+.fold-os .os-home .os-section {
+  margin: 0 0 5px;
+}
+.fold-os .os-home h3,
+.fold-os .os-aside h3 {
+  overflow-wrap: anywhere;
+}
+.fold-os .os-home .os-try,
+.fold-os .os-lab-head .os-try {
+  margin-top: 16px;
+}
+.fold-os .os-window {
+  position: relative;
+  width: min(1036px, calc(100% - 108px));
+  height: min(726px, calc(100% - 46px));
+  display: flex;
+  flex-direction: column;
+  transform: translate(var(--ox, 0), var(--oy, 0));
+  background: var(--glass);
+  overflow: hidden;
+  box-shadow:
+    0 30px 90px #02081669,
+    0 6px 22px #070d1c3a,
+    inset 0 1px #ffffff1a;
+  outline: 1px solid #d7efff3b;
+  border-radius: 17px;
+}
+.fold-os .os-window.os-in {
+  animation: os-launch 0.3s cubic-bezier(0.23, 0.92, 0.24, 1.04);
+}
+.fold-os .os-window.os-max {
+  width: calc(100% - 16px);
+  height: calc(100% - 14px);
+  border-radius: 12px;
+}
+.fold-os .os-title {
+  position: relative;
+  min-height: 51px;
+  padding: 0 17px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: #2b3543c2;
+  border-bottom: 1px solid var(--line);
+  touch-action: none;
+  cursor: grab;
+  flex: none;
+}
+.fold-os .os-title:active {
+  cursor: grabbing;
+}
+.fold-os .os-lights,
+.fold-os .os-history,
+.fold-os .os-app-title {
+  display: flex;
+  align-items: center;
+}
+.fold-os .os-tool {
+  width: 28px;
+  height: 30px;
+  border-radius: 6px;
+  color: #bdc8d5;
+}
+.fold-os .os-lights {
+  gap: 1px;
+}
+.fold-os .os-lights .os-tool {
+  width: 20px;
+  height: 30px;
+  background: transparent !important;
+  position: relative;
+}
+.fold-os .os-lights .os-tool:before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff655c;
+  box-shadow:
+    0 1px 2px #0003,
+    inset 0 1px #ffffff41;
+}
+.fold-os .os-lights .os-tool:nth-child(2):before {
+  background: #ffc548;
+}
+.fold-os .os-lights .os-tool:nth-child(3):before {
+  background: #37ce75;
+}
+.fold-os .os-lights .os-tool svg {
+  position: absolute;
+  color: #121d32;
+  opacity: 0;
+  width: 10px;
+  height: 10px;
+  stroke-width: 3.1;
+}
+.fold-os .os-lights:hover svg {
+  opacity: 0.78;
+}
+.fold-os .os-app-title {
+  gap: 8px;
+  font-weight: 600;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.fold-os .os-title-extra {
+  margin-left: auto;
+}
+.fold-os .os-title-extra button {
+  color: var(--muted);
+}
+.fold-os .os-client {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(249px, 24%, 290px);
+  min-height: 0;
+}
+.fold-os .os-content,
+.fold-os .os-aside,
+.fold-os .os-client {
+  scrollbar-width: thin;
+  scrollbar-color: #adc4d24d transparent;
+  overscroll-behavior: contain;
+}
+.fold-os .os-content,
+.fold-os .os-aside {
+  min-width: 0;
+  overflow: auto;
+  overflow-x: hidden;
+}
+.fold-os .os-content {
+  padding: var(--gutter);
+  background: #161f2af9;
+}
+.fold-os .os-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 24px 21px;
+  background: #202b3a99;
+  border-left: 1px solid var(--line);
+}
+.fold-os .os-aside > * {
+  flex-shrink: 0;
+}
+.fold-os .os-owner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.fold-os .os-owner > span {
+  background: #8ce7d423;
+  color: var(--mint);
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fold-os .os-owner > div {
+  min-width: 0;
+}
+.fold-os .os-owner :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold-os .os-owner b {
+  font-size: 15px;
+}
+.fold-os .os-aside .os-section {
+  margin: 22px 0 7px;
+}
+.fold-os .os-aside h3 {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 510;
+  letter-spacing: 0.05em;
+}
+.fold-os .os-side-big {
+  font-size: 27px;
+  line-height: 1.2;
+  font-weight: 630;
+  margin: 1px 0 9px;
+  color: var(--mint);
+  letter-spacing: -0.035em;
+}
+.fold-os .os-side-big small {
+  font-weight: 450;
+  letter-spacing: 0;
+}
+.fold-os .os-aside .os-bar {
+  margin-bottom: 9px;
+}
+.fold-os .os-next {
+  margin-top: auto;
+  padding-top: 20px;
+  display: grid;
+  gap: 9px;
+}
+.fold-os .os-next .os-full {
+  margin-top: 0;
+}
+.fold-os .os-glyph {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  aspect-ratio: 1;
+  border-radius: 25%;
+  background: linear-gradient(157deg, var(--hi), var(--lo));
+  box-shadow:
+    inset 0 1.2px 1px #ffffff61,
+    inset 0 -1.6px 2px #0003,
+    0 3px 6px #07122733;
+  overflow: hidden;
+  color: #fff;
+}
+.fold-os .os-glyph .os-icon {
+  width: 66%;
+  height: 66%;
+  stroke-width: 1.95;
+  filter: drop-shadow(0 1px 1px #14243338);
+}
+.fold-os .os-g-mail .os-icon {
+  width: 76%;
+  height: 76%;
+}
+.fold-os .os-g-x .os-icon {
+  stroke-width: 1.6;
+}
+.fold-os .os-g-calendar {
+  color: #1b293d;
+  container-type: inline-size;
+}
+.fold-os .os-g-calendar i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24%;
+  background: linear-gradient(0deg, #ef5449, #ff8275);
+  box-shadow: inset 0 1px #ffffff40;
+}
+.fold-os .os-g-calendar b {
+  margin-top: 20%;
+  font-size: 53cqw;
+  font-weight: 620;
+  letter-spacing: -0.04em;
+}
+.fold-os .os-dock {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1.15vw, 17px);
+  margin: 0 0 max(10px, env(safe-area-inset-bottom));
+  padding: 9px 15px 6px;
+  border-radius: 24px;
+  background: linear-gradient(128deg, #43586a9e, #243449b3);
+  border: 1px solid #edf4ff3b;
+  box-shadow:
+    0 12px 42px #0c10234d,
+    inset 0 1px #e3f3ff21;
+}
+.fold-os .os-dock-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #dce4eb;
+  min-width: 38px;
+}
+.fold-os .os-dock-item .os-glyph {
+  width: clamp(40px, 3.68vw, 55px);
+  transition:
+    transform 0.26s cubic-bezier(0.22, 0.72, 0.24, 1.25),
+    filter 0.21s;
+  filter: drop-shadow(0 3px 4px #07152442);
+}
+.fold-os .os-dock-item:is(.os-active, .os-muted):before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: #bcdeed94;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 7px;
+  left: calc(50% - 20px);
+}
+.fold-os .os-dock-item.os-active {
+  color: var(--mint);
+  font-weight: 600;
+}
+.fold-os .os-dock-item.os-active:before {
+  background: var(--mint);
+}
+@media (hover: hover) {
+  .fold-os .os-dock-item:hover .os-glyph {
+    transform: translateY(-8px) scale(1.15);
+    filter: drop-shadow(0 8px 8px #07152488);
+  }
+  .fold-os .os-dock-item:has(+ :hover) .os-glyph,
+  .fold-os .os-dock-item:hover + .os-dock-item .os-glyph {
+    transform: translateY(-2px) scale(1.04);
+  }
+}
+.fold-os .os-heading,
+.fold-os .os-section,
+.fold-os .os-row,
+.fold-os .os-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fold-os .os-heading {
+  margin: 0 0 22px;
+}
+.fold-os .os-section {
+  margin: 24px 0 12px;
+}
+.fold-os .os-sub,
+.fold-os .os-legend,
+.fold-os .os-chart,
+.fold-os time,
+.fold-os .os-cal-key {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 440;
+}
+.fold-os .os-up {
+  color: var(--mint) !important;
+}
+.fold-os .os-down {
+  color: #ffaf90 !important;
+}
+.fold-os .os-line,
+.fold-os .os-link {
+  min-height: 34px;
+  color: #c5cfda;
+  font-size: 13px;
+  gap: 6px;
+}
+.fold-os .os-line b,
+.fold-os .os-link b {
+  color: var(--fg);
+  font-weight: 560;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.fold-os .os-line > span {
+  flex: none;
+}
+.fold-os .os-link {
+  display: flex;
+  margin: 0 -6px;
+  justify-content: start;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+.fold-os .os-link span {
+  margin-right: auto;
+}
+.fold-os .os-link:hover {
+  background: #aacfff15;
+  color: white;
+}
+.fold-os .os-link svg:first-child {
+  display: none;
+}
+.fold-os .os-link svg:last-child {
+  color: var(--muted);
+  margin-right: -3px;
+}
+.fold-os .os-btn {
+  min-height: 39px;
+  padding: 9px 15px;
+  background: #ffffff0e;
+  box-shadow:
+    inset 0 0 0 1px #d9ebff27,
+    0 1px 2px #0001;
+  color: var(--fg);
+  font-weight: 560;
+  border-radius: 9px;
+  line-height: 1.35;
+}
+.fold-os .os-btn:hover:not(:disabled) {
+  background: #ffffff1c;
+}
+.fold-os .os-main {
+  color: #0a3832;
+  background: var(--mint);
+  box-shadow:
+    inset 0 1px #ffffff4a,
+    0 2px 5px #0002;
+}
+.fold-os .os-main:hover:not(:disabled) {
+  background: #a0f5dd;
+}
+.fold-os .os-full {
+  margin-top: 20px;
+  width: 100%;
+  min-height: 42px;
+}
+.fold-os .os-sm {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.fold-os .os-try {
+  background: #89e5ce16;
+  box-shadow: inset 0 0 0 1px #89e5ce40;
+  color: var(--mint);
+}
+.fold-os .os-try:hover:not(:disabled) {
+  background: #89e5ce29;
+}
+.fold-os .os-text {
+  font-size: 13px;
+  color: var(--mint);
+  gap: 3px;
+  min-height: 29px;
+}
+.fold-os .os-text:hover {
+  color: white;
+}
+.fold-os .os-bar,
+.fold-os .os-split {
+  height: 6px;
+  border-radius: 10px;
+  background: #6b859640;
+  overflow: hidden;
+}
+.fold-os .os-bar span,
+.fold-os .os-split span {
+  display: block;
+  background: var(--mint);
+  height: 100%;
+  border-radius: inherit;
+}
+.fold-os .os-status,
+.fold-os .os-lab-time {
+  font-weight: 540;
+  font-size: 13px;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--mint);
+}
+.fold-os .os-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 4px #83efcd16;
+}
+.fold-os .os-lab-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(125deg, #203745, #172637);
+  margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+  padding: 25px var(--gutter) 24px;
+  border-bottom: 1px solid #89f6dc24;
+}
+.fold-os .os-lab-head:before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, #9ae4cb0c 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, #9ae4cb0c 23px 24px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+  z-index: -2;
+}
+.fold-os .os-lab-head h2 {
+  font-size: clamp(27px, 2.35vw, 38px);
+  line-height: 1.22;
+  margin: 6px 0;
+  max-width: 61%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fold-os .os-lab-time {
+  font-size: 13px;
+  color: #bfd1d9;
+  font-weight: 460;
+}
+.fold-os .os-progress {
+  width: 53%;
+  margin-top: 19px;
+  font-size: 12px;
+  color: #c0d0de;
+}
+.fold-os .os-progress b {
+  font-size: 16px;
+  color: var(--fg);
+}
+.fold-os .os-progress .os-bar {
+  height: 7px;
+  margin-top: 5px;
+}
+.fold-os .os-progress .os-bar span {
+  background: linear-gradient(90deg, #54bfae, #9af2d2);
+  transform-origin: 0 0;
+  animation: os-fill 0.57s ease-out both;
+}
+.fold-os .os-die {
+  position: absolute;
+  width: 52%;
+  height: 98%;
+  top: 1%;
+  right: -3%;
+  z-index: -1;
+  pointer-events: none;
+  stroke: none;
+  fill: none;
+}
+.fold-os .os-pulse {
+  animation: os-pulse 3s alternate infinite ease-in-out;
+}
+.fold-os .os-plan-set {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.fold-os .os-plan {
+  text-align: left;
+  align-items: start;
+  flex-direction: column;
+  gap: 2px;
+  padding: 15px 16px;
+  position: relative;
+  border-radius: 11px;
+  background: #ffffff03;
+  box-shadow: inset 0 0 0 1px #d2e9ff25;
+}
+.fold-os .os-plan:hover:not(:disabled) {
+  background: #d7eaff0b;
+  box-shadow: inset 0 0 0 1px #d2e9ff5a;
+}
+.fold-os .os-plan.os-selected {
+  background: #77edcb0c;
+  box-shadow: inset 0 0 0 1.3px #7be0c8af;
+  opacity: 1;
+}
+.fold-os .os-check {
+  position: absolute;
+  right: 14px;
+  top: 18px;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #8395a9;
+  border-radius: 50%;
+}
+.fold-os .os-selected .os-check {
+  background: var(--mint);
+  box-shadow: inset 0 0 0 3px #1e303a;
+  border-color: var(--mint);
+}
+.fold-os .os-rate {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  font-weight: 620;
+  margin: 1px 0 4px;
+}
+.fold-os .os-rate small {
+  font-weight: 420;
+  letter-spacing: 0;
+}
+.fold-os .os-selected .os-rate,
+.fold-os .os-selected b {
+  color: var(--mint);
+}
+.fold-os .os-meta {
+  color: #afbdcb;
+  font-size: 12px;
+}
+.fold-os .os-split {
+  margin-top: 18px;
+  height: 5px;
+  background: #7e9dce;
+}
+.fold-os .os-legend {
+  margin-top: 7px;
+}
+.fold-os .os-legend span:before,
+.fold-os .os-cal-key span:before {
+  content: "";
+  display: inline-block;
+  background: var(--mint);
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.fold-os .os-legend span + span:before {
+  background: #7e9dce;
+}
+.fold-os .os-listing,
+.fold-os .os-entry {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.fold-os .os-li-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #bddeff0c;
+  border-radius: 10px;
+  color: #b9d4eb;
+}
+.fold-os .os-li-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fold-os .os-li-body .os-sub {
+  margin-top: 3px;
+}
+.fold-os .os-level {
+  display: flex;
+  gap: 3px;
+  margin-top: 8px;
+}
+.fold-os .os-level i {
+  width: 13px;
+  height: 3px;
+  border-radius: 2px;
+  background: #b6d0e530;
+}
+.fold-os .os-level .os-lit {
+  background: var(--mint);
+}
+.fold-os .os-note {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  color: #afc4d2;
+  line-height: 1.6;
+  font-size: 13px;
+  margin-top: 15px;
+}
+.fold-os .os-note svg {
+  margin-top: 2px;
+}
+.fold-os .os-entry span {
+  flex: 1;
+}
+.fold-os .os-major {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 13px;
+}
+.fold-os .os-major span {
+  color: var(--muted);
+  font-size: 13px;
+  width: 100%;
+}
+.fold-os .os-major strong {
+  font-size: 36px;
+  letter-spacing: -0.035em;
+}
+.fold-os .os-major small {
+  font-size: 14px;
+}
+.fold-os .os-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  padding: 17px 0;
+  margin: 18px 0;
+}
+.fold-os .os-stats strong {
+  font-size: 20px;
+  font-weight: 590;
+  display: block;
+  letter-spacing: -0.023em;
+  margin-top: 4px;
+  line-height: 1.28;
+}
+.fold-os .os-chart {
+  margin: 19px 0 15px;
+}
+.fold-os .os-chart svg {
+  margin: 7px 0;
+  width: 100%;
+  height: 92px;
+  display: block;
+}
+.fold-os .os-price {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.fold-os .os-price label {
+  background: #0b151e99;
+  box-shadow: inset 0 0 0 1px #d6edff26;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 16px;
+}
+.fold-os .os-price input {
+  width: 64px;
+  color: var(--fg);
+}
+.fold-os .os-price .os-main {
+  margin-left: auto;
+}
+.fold-os .os-slider {
+  width: 100%;
+  height: 28px;
+  accent-color: var(--mint);
+  margin-top: 13px;
+  cursor: pointer;
+}
+.fold-os .os-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  background: #0e1721;
+  padding: 10px 13px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.fold-os .os-search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--fg);
+}
+.fold-os .os-search:focus-within {
+  box-shadow: 0 0 0 1px var(--mint);
+}
+.fold-os .os-search input:focus-visible {
+  outline: none;
+}
+.fold-os .os-standings > div:first-child strong {
+  color: var(--mint);
+}
+.fold-os .os-board-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 9px;
+}
+.fold-os .os-board-tools .os-search {
+  margin: 0;
+  flex: 1 1 195px;
+}
+.fold-os .os-ranks {
+  container-type: inline-size;
+}
+.fold-os .os-ranking {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) clamp(210px, 36%, 320px) clamp(72px, 13%, 96px);
+  align-items: center;
+  gap: 12px;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.fold-os .os-model {
+  overflow-wrap: anywhere;
+}
+.fold-os .os-factors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: right;
+  gap: 6px;
+  white-space: nowrap;
+}
+.fold-os [data-rank] .os-factors {
+  font-size: 13px;
+  color: #c5cfda;
+}
+.fold-os .os-factors small {
+  display: none;
+}
+.fold-os .os-ranking > span:first-child {
+  color: var(--muted);
+}
+.fold-os .os-ranking > span:last-child {
+  text-align: right;
+}
+.fold-os .os-score {
+  font-size: 18px;
+  font-weight: 630;
+}
+.fold-os .os-score .os-bar {
+  margin-top: 4px;
+  height: 3px;
+}
+.fold-os .os-score .os-bar span {
+  background: #94afd7;
+}
+.fold-os .os-player .os-bar span {
+  background: var(--mint);
+}
+.fold-os .os-player {
+  background: #7ce9c811;
+  color: var(--mint);
+}
+.fold-os .os-r-head {
+  font-size: 12px;
+  color: var(--muted);
+  padding-block: 10px;
+}
+@container (max-width: 550px) {
+  .fold-os .os-ranking {
+    grid-template-columns: 29px minmax(0, 1fr) 61px;
+    gap: 8px;
+    padding-inline: 5px;
+  }
+  .fold-os .os-ranking .os-sub {
+    font-size: 11.5px;
+  }
+  .fold-os .os-r-head .os-factors {
+    display: none;
+  }
+  .fold-os .os-factors {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px;
+    text-align: left;
+  }
+  .fold-os .os-factors small {
+    display: inline;
+    margin-right: 6px;
+  }
+  .fold-os .os-score {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@container (max-width: 346px) {
+  .fold-os .os-factors small {
+    display: block;
+    margin: 0 0 1px;
+    font-size: 11px;
+  }
+  .fold-os .os-factors span:last-child {
+    text-align: right;
+  }
+}
+.fold-os .os-empty {
+  color: var(--muted);
+  margin: 28px 0;
+  text-align: center;
+}
+.fold-os .os-website {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #d5e8dd;
+  color: #173138;
+  padding: 23px 25px;
+  border-radius: 12px;
+}
+.fold-os .os-website:before,
+.fold-os .os-website:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -4%;
+  top: -18%;
+  height: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse at 73% 58%, #478676 0 1px, transparent 2px 9px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.fold-os .os-website:after {
+  transform: rotate(40deg);
+  right: -8%;
+}
+.fold-os .os-website div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.fold-os .os-website h2 {
+  font-size: 32px;
+  margin: 15px 0 1px;
+  overflow-wrap: anywhere;
+}
+.fold-os .os-website p {
+  font-size: 13px;
+}
+.fold-os .os-website .os-text {
+  margin-top: 15px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fold-os .os-release-name {
+  font-size: 22px;
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+.fold-os .os-content > .os-bar {
+  margin: 2px 0 15px;
+}
+.fold-os .os-message {
+  border-bottom: 1px solid var(--line);
+}
+.fold-os .os-message summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  padding: 16px 0;
+}
+.fold-os .os-message summary::-webkit-details-marker {
+  display: none;
+}
+.fold-os .os-message time {
+  margin-left: auto;
+  flex: none;
+}
+.fold-os .os-message svg {
+  color: var(--muted);
+}
+.fold-os .os-message[open] summary svg:first-child {
+  color: var(--mint);
+}
+.fold-os .os-message[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.fold-os .os-message p {
+  padding: 0 14px 18px 31px;
+  line-height: 1.8;
+  color: #c5d1db;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fold-os .os-tabs {
+  display: inline-flex;
+  background: #0e161db0;
+  border-radius: 9px;
+  padding: 3px;
+  margin-bottom: 14px;
+}
+.fold-os .os-tabs button {
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fold-os .os-tabs .os-active {
+  background: #2d3b4a;
+  border-radius: 7px;
+  color: var(--fg);
+  box-shadow: 0 1px 4px #090f1d50;
+}
+.fold-os .os-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.fold-os .os-calendar span {
+  color: var(--muted);
+  padding-bottom: 8px;
+  font-size: 13px;
+}
+.fold-os .os-date {
+  position: relative;
+  min-height: 47px;
+  background: #d9eaff07;
+  border-radius: 8px;
+  font-weight: 530;
+}
+.fold-os .os-date:hover {
+  background: #d9eaff16;
+}
+.fold-os .os-date i,
+.fold-os .os-date u {
+  position: absolute;
+  bottom: 5px;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: #fcd091;
+}
+.fold-os .os-date u {
+  background: var(--mint);
+}
+.fold-os .os-today {
+  box-shadow: inset 0 0 0 1.3px var(--mint);
+  color: var(--mint);
+}
+.fold-os .os-chosen,
+.fold-os .os-chosen:hover {
+  background: #6aa69d55;
+  color: white;
+}
+.fold-os .os-cal-key {
+  margin: 14px 0;
+  justify-content: start;
+}
+.fold-os .os-cal-key span + span:before {
+  background: #fcd091;
+}
+.fold-os .os-cal-key button {
+  margin-left: auto;
+}
+.fold-os .os-toast {
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 10;
+  color: var(--mint);
+  border: 1px solid #b3ecd833;
+  background: #14252de8;
+  padding: 12px 20px;
+  border-radius: 12px;
+  box-shadow: 0 10px 34px #0004;
+  pointer-events: none;
+  animation: os-fade 0.21s ease-out;
+  max-width: 90%;
+  width: max-content;
+}
+.fold-os .os-error {
+  color: #ffb08b;
+}
+.fold-os .os-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  background: #070e1c7a;
+  backdrop-filter: blur(4px);
+}
+.fold-os .os-confirm {
+  width: min(354px, calc(100% - 32px));
+  padding: 24px;
+  border-radius: 19px;
+  background: #25313e;
+  box-shadow: 0 14px 50px #0006;
+  outline: 1px solid #d6eeff2e;
+  text-align: center;
+  animation: os-fade 0.2s ease-out;
+}
+.fold-os .os-confirm .os-glyph {
+  width: 51px;
+}
+.fold-os .os-confirm h3 {
+  font-size: 18px;
+  margin: 13px 0 8px;
+}
+.fold-os .os-confirm p {
+  color: #bfcedc;
+  line-height: 1.65;
+}
+.fold-os .os-confirm .os-row {
+  margin-top: 21px;
+}
+.fold-os .os-confirm button {
+  flex: 1;
+}
+@keyframes os-launch {
+  from {
+    opacity: 0.15;
+    transform: translate(var(--ox), calc(var(--oy) + 18px)) scale(0.97);
+  }
+}
+@keyframes os-fill {
+  from {
+    transform: scaleX(0.2);
+  }
+}
+@keyframes os-pulse {
+  from {
+    opacity: 0.24;
+  }
+  to {
+    opacity: 0.78;
+  }
+}
+@keyframes os-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 1050px) {
+  .fold-os .os-window {
+    width: calc(100% - 44px);
+    height: calc(100% - 30px);
+  }
+  .fold-os .os-client {
+    grid-template-columns: minmax(0, 1fr) 233px;
+  }
+  .fold-os .os-aside {
+    padding: 20px 16px;
+  }
+  .fold-os .os-plan {
+    padding: 13px 12px;
+  }
+  .fold-os .os-check {
+    right: 10px;
+    top: 17px;
+  }
+  .fold-os .os-menu {
+    gap: 3px;
+  }
+}
+@media (max-width: 805px) {
+  .fold-os .os-client {
+    display: block;
+    overflow-y: auto;
+  }
+  .fold-os .os-aside,
+  .fold-os .os-content {
+    overflow: visible;
+  }
+  .fold-os .os-aside {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: var(--gutter);
+  }
+  .fold-os .os-aside .os-owner {
+    padding-bottom: 13px;
+  }
+  .fold-os .os-aside .os-section {
+    margin-top: 15px;
+  }
+  .fold-os .os-next {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fold-os .os-next .os-link {
+    margin: 0;
+  }
+  .fold-os .os-menu .os-wide {
+    display: none;
+  }
+  .fold-os .os-window {
+    width: calc(100% - 28px);
+  }
+}
+@media (max-width: 600px) {
+  .fold-os {
+    --gutter: 17px;
+  }
+  .fold-os .os-menu {
+    font-size: 12px;
+    padding: calc(5px + env(safe-area-inset-top)) 7px 5px;
+    gap: 1px;
+  }
+  .fold-os .os-menu button {
+    gap: 4px;
+    padding: 5px;
+    min-height: 34px;
+  }
+  .fold-os .os-menu .os-system svg:first-child {
+    width: 18px;
+  }
+  .fold-os .os-week {
+    display: none;
+  }
+  .fold-os .os-window {
+    width: calc(100% - 14px);
+    height: calc(100% - 16px);
+    border-radius: 14px;
+  }
+  .fold-os .os-window.os-max {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .fold-os .os-title {
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 7px;
+  }
+  .fold-os .os-lights {
+    gap: 0;
+  }
+  .fold-os .os-lights .os-tool {
+    width: 25px;
+    height: 39px;
+  }
+  .fold-os .os-lights .os-tool:before {
+    width: 14px;
+    height: 14px;
+  }
+  .fold-os .os-history {
+    margin-left: auto;
+  }
+  .fold-os .os-history .os-tool {
+    width: 32px;
+    height: 36px;
+  }
+  .fold-os .os-title-extra {
+    display: none;
+  }
+  .fold-os .os-app-title {
+    font-size: 13px;
+  }
+  .fold-os .os-heading {
+    margin-bottom: 16px;
+  }
+  .fold-os .os-heading h2 {
+    font-size: 21px;
+  }
+  .fold-os .os-lab-head {
+    padding: 19px var(--gutter);
+  }
+  .fold-os .os-die {
+    width: 59%;
+    right: -6%;
+    top: -4%;
+  }
+  .fold-os .os-progress {
+    width: 55%;
+    margin-top: 13px;
+  }
+  .fold-os .os-plan-set {
+    gap: 7px;
+  }
+  .fold-os .os-plan {
+    font-size: 13px;
+    padding: 11px 9px;
+  }
+  .fold-os .os-check {
+    top: 15px;
+    right: 8px;
+    width: 11px;
+    height: 11px;
+  }
+  .fold-os .os-meta,
+  .fold-os .os-rate small {
+    font-size: 11.5px;
+  }
+  .fold-os .os-rate {
+    font-size: 19px;
+  }
+  .fold-os .os-li-icon {
+    width: 33px;
+    height: 33px;
+  }
+  .fold-os .os-listing {
+    gap: 10px;
+  }
+  .fold-os .os-sm {
+    padding: 7px 10px;
+    min-height: 38px;
+  }
+  .fold-os .os-stats {
+    gap: 8px;
+    margin: 15px 0;
+  }
+  .fold-os .os-stats strong {
+    font-size: 17px;
+  }
+  .fold-os .os-website {
+    padding: 18px;
+  }
+  .fold-os .os-website h2 {
+    font-size: 26px;
+  }
+  .fold-os .os-dock {
+    width: calc(100% - 14px);
+    padding: 8px 5px 4px;
+    justify-content: space-evenly;
+    gap: 0;
+    border-radius: 17px;
+    margin-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .fold-os .os-dock-item {
+    min-width: 0;
+    width: 12.5%;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .fold-os .os-dock-item .os-glyph {
+    width: min(9.2vw, 42px);
+  }
+  .fold-os .os-dock-item:is(.os-active, .os-muted):before {
+    left: calc(50% - 17px);
+    bottom: 6px;
+    width: 3px;
+    height: 3px;
+  }
+  .fold-os .os-price {
+    gap: 6px;
+  }
+  .fold-os .os-price .os-btn {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .fold-os .os-price label {
+    padding: 6px;
+  }
+  .fold-os .os-price input {
+    width: 53px;
+  }
+  .fold-os .os-calendar {
+    gap: 4px;
+  }
+  .fold-os .os-date {
+    min-height: 41px;
+  }
+  .fold-os .os-search input {
+    font-size: 16px;
+  }
+  .fold-os .os-next .os-btn {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .fold-os .os-section {
+    margin-top: 19px;
+  }
+}
+@media (max-width: 415px) {
+  .fold-os .os-system-full {
+    display: none;
+  }
+  .fold-os .os-system-short {
+    display: inline;
+  }
+}
+@media (max-width: 365px) {
+  .fold-os {
+    --gutter: 13px;
+  }
+  .fold-os .os-menu .os-system svg:first-child,
+  .fold-os .os-advance svg,
+  .fold-os .os-exit svg,
+  .fold-os .os-check {
+    display: none;
+  }
+  .fold-os .os-plan {
+    padding: 10px 6px;
+  }
+  .fold-os .os-plan b {
+    font-size: 12px;
+  }
+  .fold-os .os-meta {
+    font-size: 11px;
+  }
+  .fold-os .os-next {
+    grid-template-columns: 1fr;
+  }
+  .fold-os .os-history .os-tool {
+    width: 28px;
+  }
+  .fold-os .os-heading h2 {
+    font-size: 19px;
+  }
+}
+@media (max-height: 815px) {
+  .fold-os .os-window {
+    height: calc(100% - 23px);
+  }
+  .fold-os .os-window.os-max {
+    height: 100%;
+  }
+  .fold-os .os-title {
+    min-height: 41px;
+  }
+  .fold-os .os-dock {
+    padding-top: 6px;
+    padding-bottom: 3px;
+    border-radius: 17px;
+    margin-bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .fold-os .os-dock-item .os-glyph {
+    width: min(9vw, 45px);
+  }
+  .fold-os .os-lab-head {
+    padding-block: 19px;
+  }
+  .fold-os .os-aside {
+    padding-block: 16px;
+  }
+  .fold-os .os-aside .os-owner {
+    padding-bottom: 11px;
+  }
+  .fold-os .os-aside .os-section {
+    margin-top: 14px;
+  }
+  .fold-os .os-line,
+  .fold-os .os-link {
+    min-height: 29px;
+  }
+  .fold-os .os-section {
+    margin: 17px 0 10px;
+  }
+  .fold-os .os-next {
+    padding-top: 14px;
+  }
+}
+@media (max-height: 475px) and (min-width: 601px) {
+  .fold-os .os-menu {
+    padding-block: 1px;
+    font-size: 12px;
+  }
+  .fold-os .os-menu button {
+    min-height: 28px;
+    padding-block: 3px;
+  }
+  .fold-os .os-menu .os-wide {
+    display: none;
+  }
+  .fold-os .os-dock {
+    position: absolute;
+    top: 36px;
+    right: max(6px, env(safe-area-inset-right));
+    bottom: 6px;
+    margin: 0;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: 2px;
+    padding: 5px;
+  }
+  .fold-os .os-dock-item {
+    min-width: 31px;
+  }
+  .fold-os .os-dock-item .os-glyph {
+    width: clamp(24px, 9vh, 40px);
+  }
+  .fold-os .os-dock-item span:last-child,
+  .fold-os .os-dock-item:before {
+    display: none;
+  }
+  .fold-os .os-work {
+    margin: 0 calc(50px + env(safe-area-inset-right)) 0 env(safe-area-inset-left);
+  }
+  .fold-os .os-window {
+    width: calc(100% - 15px);
+    height: calc(100% - 11px);
+  }
+  .fold-os .os-title {
+    min-height: 35px;
+  }
+  .fold-os .os-client {
+    grid-template-columns: minmax(0, 1fr) 204px;
+  }
+  .fold-os .os-lab-head {
+    padding-block: 11px;
+  }
+  .fold-os .os-progress {
+    margin-top: 7px;
+  }
+  .fold-os .os-plan {
+    padding: 10px;
+  }
+  .fold-os .os-check {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-os * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
