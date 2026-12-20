@@ -1,4 +1,3 @@
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { mix, pass, rand, screenCoordinate, vec4 } from 'three/tsl'
 import {
@@ -60,22 +59,40 @@ export async function startHarborCity(
   const [cx, cz] = pt(672, 378)
   const center = V([cx, cz])
   const camS = 0.52
-  const controls = new OrbitControls(camera, canvas)
-  controls.target.copy(center)
-  const polar = Math.acos(camS)
-  const yawLimit = MathUtils.degToRad(3)
-  const tiltLimit = MathUtils.degToRad(1.5)
-  controls.enablePan = false
-  controls.minAzimuthAngle = -yawLimit
-  controls.maxAzimuthAngle = yawLimit
-  controls.minPolarAngle = polar - tiltLimit
-  controls.maxPolarAngle = polar + tiltLimit
-  controls.rotateSpeed = 0.03
-  controls.minZoom = 1
-  controls.maxZoom = 1.08
-  controls.zoomSpeed = 0.25
-  controls.update()
-  controls.saveState()
+  const radius = 3000
+  const basePolar = Math.acos(camS)
+  const yawLimit = MathUtils.degToRad(3.6)
+  const tiltLimit = MathUtils.degToRad(1.8)
+  const minZoom = 1
+  const maxZoom = 1.08
+
+  let targetYaw = 0
+  let targetPolar = basePolar
+  let currentYaw = 0
+  let currentPolar = basePolar
+  let targetZoom = 1
+  let currentZoom = camera.zoom
+
+  const applyCamera = () => {
+    const sinPhi = Math.sin(currentPolar)
+    camera.position.set(
+      center.x + radius * sinPhi * Math.sin(currentYaw),
+      center.y + radius * Math.cos(currentPolar),
+      center.z + radius * sinPhi * Math.cos(currentYaw),
+    )
+    camera.lookAt(center)
+    if (Math.abs(camera.zoom - currentZoom) > 1e-5) {
+      camera.zoom = currentZoom
+      camera.updateProjectionMatrix()
+    }
+    project()
+  }
+  const resetView = () => {
+    targetYaw = 0
+    targetPolar = basePolar
+    targetZoom = 1
+  }
+  applyCamera()
 
   const sun = new DirectionalLight(0xffefd5, 3.46)
   sun.position.copy(center).add(new Vector3(-1010, 1230, 354))
@@ -123,6 +140,38 @@ export async function startHarborCity(
   const hitPoint = new Vector3()
   const ndc = new Vector2()
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const isMapInteractive = () =>
+    visible() && (!document.body.dataset.mode || document.body.dataset.mode === 'map')
+
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      if (reducedMotion.matches || event.pointerType === 'touch' || !isMapInteractive()) return
+      const nx = MathUtils.clamp((event.clientX / innerWidth) * 2 - 1, -1, 1)
+      const ny = MathUtils.clamp((event.clientY / innerHeight) * 2 - 1, -1, 1)
+      targetYaw = nx * yawLimit
+      targetPolar = basePolar + ny * tiltLimit
+    },
+    options,
+  )
+  document.documentElement.addEventListener(
+    'pointerleave',
+    () => {
+      targetYaw = 0
+      targetPolar = basePolar
+    },
+    options,
+  )
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      if (!isMapInteractive()) return
+      event.preventDefault()
+      targetZoom = MathUtils.clamp(targetZoom * Math.exp(-event.deltaY * 0.0004), minZoom, maxZoom)
+    },
+    { ...options, passive: false },
+  )
   canvas.addEventListener(
     'pointerdown',
     (event) => {
@@ -144,7 +193,7 @@ export async function startHarborCity(
     },
     options,
   )
-  canvas.addEventListener('dblclick', () => controls.reset(), options)
+  canvas.addEventListener('dblclick', resetView, options)
 
   const pipeline = new RenderPipeline(renderer)
   const cityPass = pass(scene, camera, { samples: 4 })
@@ -165,10 +214,6 @@ export async function startHarborCity(
   let frame = 0
   let last = 0
   let elapsed = 0
-  controls.addEventListener('change', () => {
-    project()
-    controlsChanged = true
-  })
 
   engine.setAnimationLoop(() => {
     if (!visible() || document.hidden) {
@@ -179,6 +224,23 @@ export async function startHarborCity(
     const dt = last ? Math.min(0.125, (timestamp - last) / 1000) : 0
     last = timestamp
     elapsed += dt
+    if (dt > 0) {
+      const damp = 1 - Math.exp(-5.5 * dt)
+      const nextYaw = currentYaw + (targetYaw - currentYaw) * damp
+      const nextPolar = currentPolar + (targetPolar - currentPolar) * damp
+      const nextZoom = currentZoom + (targetZoom - currentZoom) * damp
+      if (
+        Math.abs(nextYaw - currentYaw) > 1e-5 ||
+        Math.abs(nextPolar - currentPolar) > 1e-5 ||
+        Math.abs(nextZoom - currentZoom) > 1e-5
+      ) {
+        currentYaw = nextYaw
+        currentPolar = nextPolar
+        currentZoom = nextZoom
+        applyCamera()
+        controlsChanged = true
+      }
+    }
     stepTransit(elapsed)
     oceanSurface.step(renderer, dt, elapsed, sail(elapsed))
     if (frame++ % 3 === 0 || controlsChanged) {
@@ -190,11 +252,10 @@ export async function startHarborCity(
   })
 
   return {
-    reset: () => controls.reset(),
+    reset: resetView,
     dispose() {
       dismissBanner?.()
       events.abort()
-      controls.dispose()
       disposeObject3D(scene)
       sun.shadow.dispose()
       engine.dispose()

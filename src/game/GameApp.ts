@@ -1,45 +1,47 @@
-import {
-  MathUtils,
-  Mesh,
-  type Object3D,
-  PerspectiveCamera,
-  type Quaternion,
-  type Vector3,
-} from 'three/webgpu'
-import { AssetManager, disposeObject3D } from '../engine/core/AssetManager'
 import { createAudioEngine } from '../engine/core/AudioEngine'
-import { FixedLoop } from '../engine/core/FixedLoop'
-import { QualityManager } from '../engine/core/QualityManager'
-import { DebugOverlay } from '../engine/debug/DebugOverlay'
-import { GameRenderer } from '../engine/render/GameRenderer'
-import { PostPipeline } from '../engine/render/PostPipeline'
-import { buildWebGLReloadUrl, showDeviceLostBanner } from '../ui/deviceLostBanner'
 import { HudController } from '../ui/hudController'
 import { mountPhone } from '../ui/phone'
 import { ensureSocialDb } from '../ui/phone/types'
-import { renderStartup, type View } from '../ui/startupView'
-import { InputController } from './app/inputController'
+import {
+  type MarketTabId,
+  renderStartup,
+  updateMarketPreview,
+  updateModelPreview,
+  type View,
+} from '../ui/startupView'
 import { createCityMap } from './harbor/cityMap'
-import { burn, dollars, foundCompany, monthLabel, nextMonth, study } from './simulation/startup'
-import { elevator, type FloorId, floors } from './world/lift'
-import { office } from './world/office'
-import { player } from './world/walk'
-
-interface Pose {
-  x: number
-  z: number
-  y: number
-  yaw: number
-  pitch: number
-  zoom: number
-}
-
-interface ChairMove {
-  start: number
-  point: Vector3
-  q: Quaternion
-  angle: number
-}
+import {
+  availableComputeGw,
+  availableTalent,
+  type CompanyCultureId,
+  type CompanyStrategyId,
+  canStartModelTraining,
+  canStartResearch,
+  companyCultures,
+  companyStrategies,
+  defaultModelConfig,
+  dollars,
+  FORCED_REORG_COST,
+  FORCED_REORG_SENTIMENT,
+  formatEventText,
+  formatGw,
+  foundCompany,
+  hireTalent,
+  hireTalentCost,
+  MODEL_TIER_SPECS,
+  type ModelTrainingConfig,
+  modelRank,
+  releaseModel,
+  resolveEvent,
+  setCompanyCulture,
+  setCompanyStrategy,
+  setModelOnline,
+  setModelPrice,
+  startModelTraining,
+  startResearch,
+  techTree,
+  tickStartup,
+} from './simulation/startup'
 
 export interface GameAppHandle {
   dispose(): void
@@ -50,44 +52,27 @@ export async function startGameApp(company: string): Promise<GameAppHandle> {
   const canvas = $<HTMLCanvasElement>('world')
   const nav = $('hud')
   const pane = $('surface')
-  const bubble = $('hover')
   const notice = $('notice')
   const boot = $('boot')
-  const loading = $('loading')
-  const progress = document.querySelector<HTMLProgressElement>('progress')!
 
-  const params = new URLSearchParams(location.search)
-  const debugMode = params.get('debug') === '1'
-  const forceWebGL = GameRenderer.shouldForceWebGL(location.search)
+  canvas.hidden = true
 
-  const quality = new QualityManager()
-  const assets = new AssetManager()
   const audio = createAudioEngine()
   const hud = new HudController(nav, company)
-  const gameRenderer = new GameRenderer({
-    canvas,
-    forceWebGL,
-    trackTimestamp: debugMode,
-    quality: quality.preset,
-  })
-
-  await gameRenderer.init()
-
   const state = foundCompany(company)
-  const camera = new PerspectiveCamera(61, gameRenderer.viewport.aspect, 0.034, 850)
-  const me = player(camera)
   const social = ensureSocialDb()
+
   let unmountPhone: (() => void) | null = null
   let view: View | 'phone' | null = null
-  let app = ''
-  let seat: Pose | null = null
+  let selectedTechId: string | null = null
+  let modelDraft: ModelTrainingConfig | null = null
+  let marketTab: MarketTabId = 'overview'
+  let lastSpeed: 1 | 2 = 1
   let noticeTimer: number | undefined
-  let clock = 0
-  let chairMove: ChairMove | null = null
-  let postPipeline: PostPipeline | null = null
-  let debugOverlay: DebugOverlay | null = null
-  let dismissDeviceLost: (() => void) | null = null
-  function hint(text: string, ms = 2050): void {
+  let rafId = 0
+  let lastTime = performance.now()
+
+  function hint(text: string, ms = 2400): void {
     clearTimeout(noticeTimer)
     notice.textContent = text
     noticeTimer = window.setTimeout(() => {
@@ -95,317 +80,409 @@ export async function startGameApp(company: string): Promise<GameAppHandle> {
     }, ms)
   }
 
-  gameRenderer.onDeviceLost((lost) => {
-    console.error('[GameRenderer] Device lost:', lost.reason, lost.message)
-    dismissDeviceLost?.()
-    dismissDeviceLost = showDeviceLostBanner({
-      reason: lost.reason,
-      message: lost.message,
-      isWebGPU: gameRenderer.isWebGPU,
-      onReloadWebGL: () => location.assign(buildWebGLReloadUrl()),
-      onReload: () => location.reload(),
-    })
-  })
-
-  gameRenderer.onResize((vp) => {
-    camera.aspect = vp.aspect
-    camera.updateProjectionMatrix()
-  })
-
-  // Load GLB models, PBR maps, and HDRI environment from compiled assets manifest.
-  const bundle = await assets.loadBundle(gameRenderer.renderer, {
-    anisotropy: quality.preset.anisotropy,
-    onProgress: (k) => {
-      progress.value = k * 0.85
-      loading.textContent = `载入总部　${Math.floor(k * 85)}%`
-    },
-  })
-
-  const room = office({
-    state,
-    materials: bundle.materials,
-    units: bundle.units,
-    shadowMapScale: quality.preset.shadowMapScale,
-    anisotropy: quality.preset.anisotropy,
-  })
-  room.scene.environment = bundle.environment
-  const lift = elevator(bundle.materials)
-  room.scene.add(lift.root)
-  lift.set('36F')
-  let door = 0
-  let doorTarget = 0
-  lift.open(door)
-  lift.root.traverse((o) => {
-    if (!(o instanceof Mesh)) return
-    let parent: Object3D | null = o
-    while (parent && !parent.userData.action) parent = parent.parent
-    if (!parent) return
-    o.userData.pick = parent.userData.action
-    room.targets?.push(o)
-  })
-  document.body.dataset.floor = '36F'
-  Object.assign(me, { x: -2.842, y: 1.64, z: -5.195 })
-  me.look([-2.14, 1.345, -9.77])
-
-  const city = createCityMap(state, (research) => {
-    pane.inert = nav.inert = false
-    if (research) {
-      view = 'desktop'
-      app = 'research'
-    }
-    updateView()
-  })
-  function updateView(achievement = false) {
-    bubble.textContent = ''
-    me.stop()
-    me.keys.clear()
+  function close(): void {
+    if (view === 'release' || view === 'event' || view === 'outcome') return
     unmountPhone?.()
     unmountPhone = null
-    if (view) {
-      clearTimeout(noticeTimer)
-      notice.textContent = ''
-      if (view === 'phone') {
-        pane.hidden = false
-        pane.className = 'phone'
-        unmountPhone = mountPhone(pane, {
-          s: state,
-          db: social,
-          close,
-          open: (_, tab) => {
-            view = 'desktop'
-            app = tab ?? ''
-            updateView()
-          },
-          sound: audio.play,
-        })
-      } else {
-        renderStartup(pane, state, view, app, achievement)
-      }
-    } else {
-      pane.hidden = true
-      pane.replaceChildren()
-      pane.className = ''
-    }
-    hud.update(state, Boolean(seat), view ?? '')
-  }
-
-  function close() {
-    if (view === 'bankrupt') return
-    if (!app) view = null
-    app = ''
-    updateView()
-  }
-
-  function slide(): void {
-    chairMove = {
-      start: clock,
-      point: camera.position.clone(),
-      q: camera.quaternion.clone(),
-      angle: camera.fov,
-    }
-  }
-
-  function stand() {
-    if (!seat) return
-    me.stop()
-    slide()
-    Object.assign(me, seat)
-    seat = null
+    view = null
+    pane.hidden = true
+    pane.replaceChildren()
+    pane.className = ''
     hud.update(state, false, '')
   }
 
-  function select(key?: string) {
+  function updateView(): void {
+    if (view !== 'phone') {
+      unmountPhone?.()
+      unmountPhone = null
+    }
+    if (!view) {
+      pane.hidden = true
+      pane.replaceChildren()
+      pane.className = ''
+      hud.update(state, false, '')
+      return
+    }
+    if (view === 'phone') {
+      pane.hidden = false
+      pane.className = 'phone-view'
+      pane.replaceChildren()
+      unmountPhone = mountPhone(pane, {
+        s: state,
+        db: social,
+        open: () => {},
+        close,
+        sound: (name) => audio.play(name),
+      })
+    } else {
+      renderStartup(pane, state, view, '', false, selectedTechId, modelDraft, marketTab)
+    }
+    hud.update(state, false, view)
+  }
+
+  function select(key?: string): void {
     if (!key) return
-    if (view === 'bankrupt') {
+    audio.unlock()
+    if (view === 'outcome' || state.outcome) {
       if (key === 'restart') location.reload()
       return
     }
     audio.play('tap')
-    switch (key) {
-      case 'city':
-      case 'supplier':
-        bubble.textContent = ''
-        me.stop()
-        me.keys.clear()
-        pane.inert = nav.inert = true
-        city.open(key === 'supplier')
-        return
-      case 'advance':
-        nextMonth(state)
-        if (!state.cash) {
-          app = ''
-          view = 'bankrupt'
-        }
-        if (!view) hint(`${monthLabel(state.date)}　·　支出 ${dollars(burn)}`)
-        break
-      case 'close':
-        app = ''
-        return close()
-      case 'home':
-        app = ''
-        break
-      case 'phone':
-      case 'desktop':
-      case 'papers':
-        view = key
-        break
-      case 'finance':
-      case 'mail':
-      case 'research':
-        app = key
-        break
-      case 'lamp':
-        return room.toggle?.()
-      case 'espresso':
-        room.coffee?.(clock)
-        audio.play('steam')
-        return
-      case 'lift':
-        doorTarget = doorTarget > 0.5 ? 0 : 1
-        audio.play('slide')
-        return
-      case 'stand':
-        return stand()
-      case 'sit':
-        if (seat) return
-        slide()
-        seat = { x: me.x, y: me.y, z: me.z, yaw: me.yaw, pitch: me.pitch, zoom: me.zoom }
-        if (room.chair) room.chair.visible = false
-        Object.assign(me, { x: -1.05, y: 1.365, z: -8.023, yaw: 0.066, pitch: -0.211, zoom: 1 })
-        audio.play('step')
-        break
-      default:
-        if (key.startsWith('floor-')) {
-          const id = key.slice(6) as FloorId
-          if (id === '36F') {
-            hint('36F · 当前楼层')
-          } else if (floors[id]) {
-            hint(`${id} · ${floors[id]}暂未开放`)
-          }
-          return
-        }
-        if (key.startsWith('study-') && study(state, key.slice(6))) {
-          audio.play('rank')
-          updateView(state.researched.length === 1)
-        }
-        return
+    if (key === 'close') {
+      close()
+      return
     }
-    updateView()
+    if (key === 'phone') {
+      view = view === 'phone' ? null : 'phone'
+      updateView()
+      return
+    }
+    if (key === 'tech') {
+      view = view === 'tech' ? null : 'tech'
+      updateView()
+      return
+    }
+    if (key === 'market') {
+      view = view === 'market' ? null : 'market'
+      updateView()
+      return
+    }
+    if (key.startsWith('mkt-tab-')) {
+      marketTab = key.slice(8) as MarketTabId
+      updateMarketPreview(pane, state, marketTab)
+      return
+    }
+    if (key === 'company') {
+      view = view === 'company' ? null : 'company'
+      updateView()
+      return
+    }
+    if (key.startsWith('strategy-')) {
+      const id = key.slice(9) as CompanyStrategyId
+      const res = setCompanyStrategy(state, id)
+      if (res.ok) {
+        const policy = companyStrategies.find((s) => s.id === id)
+        updateView()
+        if (policy) {
+          hint(
+            res.forced
+              ? `已强行改组战略：${policy.name}（-${dollars(FORCED_REORG_COST)} · 舆论 -${FORCED_REORG_SENTIMENT}）`
+              : `已切换公司战略：${policy.name}（冷却 30 天）`,
+            3200,
+          )
+        }
+      } else if (res.reason) {
+        hint(res.reason)
+      }
+      return
+    }
+    if (key.startsWith('culture-')) {
+      const id = key.slice(8) as CompanyCultureId
+      const res = setCompanyCulture(state, id)
+      if (res.ok) {
+        const policy = companyCultures.find((c) => c.id === id)
+        updateView()
+        if (policy) {
+          hint(
+            res.forced
+              ? `已强行改组文化：${policy.name}（-${dollars(FORCED_REORG_COST)} · 舆论 -${FORCED_REORG_SENTIMENT}）`
+              : `已切换企业文化：${policy.name}（冷却 30 天）`,
+            3200,
+          )
+        }
+      } else if (res.reason) {
+        hint(res.reason)
+      }
+      return
+    }
+    if (key === 'hire-talent') {
+      const price = hireTalentCost(state)
+      if (hireTalent(state)) {
+        updateView()
+        hint(`成功招聘 1 名核心研究员（消耗 ${dollars(price)} · 当前总人才 ${state.talent} 人）`)
+      } else {
+        hint(`现金不足（当前招聘需 ${dollars(price)}）`)
+      }
+      return
+    }
+    if (key.startsWith('tech-select-')) {
+      selectedTechId = key.slice(12)
+      updateView()
+      return
+    }
+    if (key.startsWith('research-')) {
+      const id = key.slice(9)
+      selectedTechId = id
+      const check = canStartResearch(state, id)
+      if (check.ok && startResearch(state, id)) {
+        const node = techTree.find((t) => t.id === id)!
+        updateView()
+        hint(
+          `已立项科研：${node.code} ${node.name}（占用 ${formatGw(node.gw)} · ${node.talent} 人）`,
+        )
+      } else {
+        hint(check.reason ?? '暂时无法启动该科研')
+      }
+      return
+    }
+    if (key === 'new-model') {
+      if (state.training) {
+        hint(`正在训练 ${state.training.name}，请等待完成`)
+        return
+      }
+      modelDraft = defaultModelConfig(state)
+      view = 'new-model'
+      updateView()
+      return
+    }
+    if (key.startsWith('model-tech-')) {
+      const id = key.slice(11)
+      if (!modelDraft) modelDraft = defaultModelConfig(state)
+      const exists = modelDraft.techIds.includes(id)
+      modelDraft = {
+        ...modelDraft,
+        techIds: exists ? modelDraft.techIds.filter((t) => t !== id) : [...modelDraft.techIds, id],
+      }
+      updateView()
+      return
+    }
+    if (key === 'train-start') {
+      const config = modelDraft ?? defaultModelConfig(state)
+      const check = canStartModelTraining(state, config)
+      if (check.ok && startModelTraining(state, config)) {
+        view = null
+        modelDraft = null
+        if (state.speed === 0) state.speed = lastSpeed
+        updateView()
+        const t = state.training!
+        hint(
+          `已启动训练：${t.name}（${formatGw(t.gw)} · ${t.talent}人 · ${dollars(t.dailyCost)}/天）`,
+          3400,
+        )
+      } else {
+        hint(check.reason ?? '当前资源不足以启动训练')
+      }
+      return
+    }
+    if (key.startsWith('speed-')) {
+      const next = Number(key.slice(6)) as 0 | 1 | 2
+      state.speed = next
+      if (next !== 0) lastSpeed = next
+      hud.update(state, false, view ?? '')
+      return
+    }
+    if (key.startsWith('event-')) {
+      const choiceId = key.slice(6)
+      const picked = resolveEvent(state, choiceId)
+      if (picked) {
+        audio.play('rank')
+        if (state.outcome) {
+          view = 'outcome'
+        } else {
+          view = null
+          state.speed = lastSpeed
+          hint(formatEventText(picked.outcomeHint, state.company), 3600)
+        }
+        updateView()
+      }
+      return
+    }
+    if (key === 'release-open' || key === 'release-closed') {
+      const mode = key === 'release-open' ? 'open' : 'closed'
+      const rel = state.pendingRelease
+      if (rel && releaseModel(state, mode)) {
+        audio.play('rank')
+        if (state.outcome) {
+          view = 'outcome'
+        } else {
+          view = null
+          state.speed = lastSpeed
+          hint(
+            mode === 'open'
+              ? `${rel.name} 已开源！双轨生态上线 · 当前榜 #${modelRank(state)} · 市占 ${state.share}%`
+              : `${rel.name} 闭源上线！默认 $${MODEL_TIER_SPECS[rel.tier].defaultPricePerM}/M 持续收割 API 营收 · 当前榜 #${modelRank(state)}`,
+            3200,
+          )
+        }
+        updateView()
+      }
+      return
+    }
   }
 
-  loading.textContent = '正在预热 WebGPU 管线'
-  progress.value = 0.94
-  postPipeline = new PostPipeline(gameRenderer.renderer, room.scene, camera, quality.preset)
-  await gameRenderer.warmup(room.scene, camera)
-  progress.value = 1
-
-  pane.onclick = (e) =>
-    select((e.target as Element).closest<HTMLElement>('[data-office]')?.dataset.office)
-  const input = new InputController({
-    canvas,
-    nav,
-    pane,
-    bubble,
-    camera,
-    player: me,
-    room,
-    isSeated: () => !!seat,
-    isOverlayActive: () => !!view || city.visible(),
-    onSelect: select,
-    onCloseOverlay: close,
-    onStand: stand,
-    onWalk: (point) => {
-      me.stop()
-      me.go(room, point)
+  const city = createCityMap(
+    state,
+    () => {
+      select('company')
     },
-    onUnlockAudio: () => audio.unlock(),
-  })
-  updateView()
-
-  const unsubQuality = quality.onChange((preset) => {
-    gameRenderer.applyQuality(preset)
-    postPipeline?.applyQuality(preset)
-    assets.setAnisotropy(preset.anisotropy)
-    room.setShadowMapScale?.(preset.shadowMapScale)
-    room.setAnisotropy?.(preset.anisotropy)
-  })
-
-  const foot = () => audio.play('step')
-  const loop = new FixedLoop(
-    {
-      onFixedUpdate: (fixedDt) => {
-        if (view || city.visible()) return
-        clock += fixedDt
-        if (door !== doorTarget) {
-          const step = fixedDt / 0.85
-          door =
-            door < doorTarget
-              ? Math.min(doorTarget, door + step)
-              : Math.max(doorTarget, door - step)
-          lift.open(door)
-        }
-        if (!seat) me.tick(room, fixedDt, door, foot)
-        room.update(clock, fixedDt)
-      },
-      onRender: () => {
-        if (city.visible() || view) return
-        const portrait = MathUtils.clamp(1.33 - camera.aspect, 0, 1)
-        me.positionCamera(seat ? 54 + 43 * portrait : 61 + 26 * portrait, !!seat)
-        if (chairMove) {
-          const alpha = 1 - MathUtils.smoothstep((clock - chairMove.start) / 0.548, 0, 1)
-          camera.position.lerp(chairMove.point, alpha)
-          camera.quaternion.slerp(chairMove.q, alpha)
-          camera.fov = MathUtils.lerp(camera.fov, chairMove.angle, alpha)
-          camera.updateProjectionMatrix()
-          if (alpha < 0.002) {
-            if (room.chair) room.chair.visible = !seat
-            chairMove = null
-          }
-        }
-        postPipeline?.render(room.scene, camera, '36F')
-      },
-      onVisibilityChange: (isHidden) => {
-        if (isHidden) audio.ventilation(0)
-      },
+    true,
+    (msg) => {
+      hud.update(state, false, view ?? '')
+      hint(msg, 3200)
     },
-    { fixedDt: 1 / 60, maxFrameDt: 0.1, maxSubSteps: 4 },
   )
+  city.open()
 
-  if (debugMode) {
-    debugOverlay = new DebugOverlay({
-      renderer: gameRenderer,
-      loop,
-      quality,
-      assets,
-      getFloor: () => '36F',
-    })
+  const onNavClick = (e: MouseEvent) => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-id]')
+    if (btn?.dataset.id) select(btn.dataset.id)
+  }
+  const onPaneClick = (e: MouseEvent) => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-office]')
+    if (btn?.dataset.office) select(btn.dataset.office)
+  }
+  const onPaneInput = (e: Event) => {
+    const target = e.target as Element
+    const priceSlider = target.closest<HTMLInputElement>('[data-price-slider]')
+    if (priceSlider && view === 'market') {
+      const modelId = priceSlider.dataset.priceSlider!
+      setModelPrice(state, modelId, Number(priceSlider.value))
+      updateMarketPreview(pane, state, marketTab)
+      return
+    }
+    const input = target.closest<HTMLInputElement>('[data-model-slider]')
+    if (!input || view !== 'new-model') return
+    if (!modelDraft) modelDraft = defaultModelConfig(state)
+    const field = input.dataset.modelSlider as 'gw' | 'talent' | 'dailyCost'
+    const raw = Number(input.value)
+    if (field === 'gw') {
+      modelDraft = { ...modelDraft, gw: Math.min(availableComputeGw(state), raw) }
+    } else if (field === 'talent') {
+      modelDraft = { ...modelDraft, talent: Math.min(availableTalent(state), Math.round(raw)) }
+    } else if (field === 'dailyCost') {
+      modelDraft = { ...modelDraft, dailyCost: Math.round(raw) }
+    }
+    updateModelPreview(pane, state, modelDraft)
+  }
+  const onPaneChange = (e: Event) => {
+    const toggle = (e.target as Element).closest<HTMLInputElement>('[data-model-online]')
+    if (!toggle || view !== 'market') return
+    const modelId = toggle.dataset.modelOnline!
+    if (setModelOnline(state, modelId, toggle.checked)) {
+      const model = state.models.find((m) => m.id === modelId)
+      updateMarketPreview(pane, state, marketTab)
+      if (model) {
+        hint(
+          toggle.checked
+            ? `${model.name} 官方 API 已恢复上架`
+            : model.releaseMode === 'open'
+              ? `${model.name} 官方 API 已下架（社区自部署生态仍自然存活）`
+              : `${model.name} 官方 API 已停服下架`,
+        )
+      }
+    }
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+    if (e.key === 'Escape' && view) {
+      close()
+    } else if (
+      e.key.toLowerCase() === 'f' &&
+      !state.outcome &&
+      view !== 'release' &&
+      view !== 'event'
+    ) {
+      select('phone')
+    } else if (
+      e.key.toLowerCase() === 't' &&
+      !state.outcome &&
+      view !== 'release' &&
+      view !== 'event'
+    ) {
+      select('tech')
+    } else if (
+      e.key.toLowerCase() === 'm' &&
+      !state.outcome &&
+      view !== 'release' &&
+      view !== 'event'
+    ) {
+      select('market')
+    } else if (
+      e.key.toLowerCase() === 'q' &&
+      !state.outcome &&
+      view !== 'release' &&
+      view !== 'event'
+    ) {
+      select('company')
+    } else if ((e.code === 'Space' || e.key === ' ') && !view && !state.outcome) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+      if (e.repeat) return
+      select(state.speed === 0 ? `speed-${lastSpeed}` : 'speed-0')
+    }
   }
 
-  loop.start()
-  loop.tick(performance.now())
+  nav.addEventListener('click', onNavClick)
+  pane.addEventListener('click', onPaneClick)
+  pane.addEventListener('input', onPaneInput)
+  pane.addEventListener('change', onPaneChange)
+  window.addEventListener('keydown', onKeyDown, true)
+
+  hud.update(state, false, '')
   boot.hidden = true
-  hint(`中关谷欢迎你，${company}总裁`, 3500)
-  gameRenderer.setAnimationLoop((timeMs) => loop.tick(timeMs))
+  if (state.pendingEvent) {
+    view = 'event'
+    updateView()
+  } else {
+    hint(`${company} 已入榜前十！目标：2026-12-20 前拿下双第一`, 3600)
+  }
+
+  const frame = (now: number) => {
+    const dt = Math.min(0.1, (now - lastTime) / 1000)
+    lastTime = now
+    if (!view && !state.outcome) {
+      const changed = tickStartup(state, dt)
+      if (state.justCompletedResearch.length > 0) {
+        const doneIds = state.justCompletedResearch.splice(0)
+        const names = doneIds
+          .map((id) => {
+            const node = techTree.find((t) => t.id === id)
+            return node ? `${node.code} ${node.name}` : id
+          })
+          .join('、')
+        audio.play('rank')
+        hint(`科研完成：${names}（算力与人才已释放）`, 3600)
+      }
+      if (state.latestMarketHeadline) {
+        const news = state.latestMarketHeadline
+        state.latestMarketHeadline = null
+        hint(`市场动态：${news}`, 4200)
+      }
+      if (state.outcome) {
+        view = 'outcome'
+        updateView()
+      } else if (state.pendingRelease) {
+        audio.play('rank')
+        view = 'release'
+        updateView()
+      } else if (state.pendingEvent) {
+        audio.play('rank')
+        view = 'event'
+        updateView()
+      } else if (changed) {
+        hud.update(state, false, '')
+      }
+    }
+    rafId = requestAnimationFrame(frame)
+  }
+  rafId = requestAnimationFrame(frame)
 
   return {
     dispose() {
-      loop.stop()
-      unsubQuality()
-      dismissDeviceLost?.()
-      dismissDeviceLost = null
+      cancelAnimationFrame(rafId)
       clearTimeout(noticeTimer)
+      nav.removeEventListener('click', onNavClick)
+      pane.removeEventListener('click', onPaneClick)
+      pane.removeEventListener('input', onPaneInput)
+      pane.removeEventListener('change', onPaneChange)
+      window.removeEventListener('keydown', onKeyDown, true)
       unmountPhone?.()
-      pane.onclick = null
       pane.replaceChildren()
       city.dispose()
-      input.dispose()
-      debugOverlay?.dispose()
       hud.dispose()
-      postPipeline?.dispose()
-      disposeObject3D(room.scene)
-      assets.dispose()
       audio.dispose()
-      gameRenderer.dispose()
+      canvas.hidden = false
     },
   }
 }

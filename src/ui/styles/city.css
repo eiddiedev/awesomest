@@ -11,6 +11,9 @@
   background: #4a857f;
   overflow: hidden;
 }
+#city-layer.main-stage {
+  z-index: 1;
+}
 #city-layer > img {
   position: absolute;
   left: 50%;
@@ -21,7 +24,7 @@
 #city-layer > canvas {
   touch-action: none;
   opacity: 0;
-  cursor: grab;
+  cursor: default;
   transition: opacity 0.24s;
 }
 #city-layer.live > canvas {

@@ -2,9 +2,15 @@ import { OrthographicCamera, Vector3 } from 'three/webgpu'
 import { esc, icon } from '../../ui/interface'
 import '../../ui/styles/city.css'
 import {
+  availableComputeGw,
   burn,
+  buyComputeGw,
+  computeBuyPrice,
   computeLease,
   dollars,
+  formatGw,
+  GW_DAILY_OPEX,
+  inferenceComputeGw,
   monthLabel,
   rentCompute,
   type Startup,
@@ -19,30 +25,36 @@ const sites = [
   { id: 'gemini', x: 1099, z: 322, height: 42 },
 ] as const
 
-export function createCityMap(state: Startup | null, back: (research: boolean) => void) {
+export function createCityMap(
+  state: Startup | null,
+  back: (research: boolean) => void,
+  mainStage = false,
+  onMutate?: (message: string) => void,
+) {
   const names = { hq: state?.company ?? '公司总部', gulu: '咕噜咕噜', gemini: '双子座' }
   const layer = document.createElement('section')
   layer.id = 'city-layer'
+  if (mainStage) layer.classList.add('main-stage')
   layer.hidden = true
   layer.ariaLabel = '中关谷地图'
   layer.innerHTML = `
     <img alt="" src="${preview}" draggable="false">
     <canvas aria-label="中关谷 3D 地图"></canvas>
     <div id="city-map">
-      <div class="city-brand glass">中关谷<small></small></div>
-      <div class="city-tools">
+      ${mainStage ? '' : '<div class="city-brand glass">中关谷<small></small></div>'}
+      <div class="city-tools" ${mainStage ? 'hidden' : ''}>
         <button class="glass" data-view="fullscreen" aria-label="全屏">${icon('expand')}</button>
         <button class="glass" data-view="back">${icon('arrow')}返回总部</button>
       </div>
       ${sites
         .map(
           (s) => `<button class="site" data-site="${s.id}" aria-label="${esc(names[s.id])}">
-        <span>${esc(names[s.id])}${s.id === 'gulu' ? '<b>租算力</b>' : ''}</span>
+        <span>${esc(names[s.id])}${!mainStage && s.id === 'gulu' ? '<b>租算力</b>' : ''}</span>
       </button>`,
         )
         .join('')}
       <article class="site-card glass" hidden></article>
-      <footer>点击公司查看详情　·　拖动环视　·　滚轮缩放　·　R 重置</footer>
+      ${mainStage ? '' : '<footer>点击公司查看详情　·　移动鼠标环视　·　滚轮缩放　·　R 重置</footer>'}
     </div>`
   document.body.append(layer)
   const panel = layer.querySelector<HTMLElement>('#city-map')!
@@ -113,19 +125,38 @@ export function createCityMap(state: Startup | null, back: (research: boolean) =
     }
   }
   function update() {
-    panel.querySelector('small')!.textContent = state
-      ? `${monthLabel(state.date)}　·　${dollars(state.cash)}`
-      : '城市地图'
-    panel.querySelector('.site b')!.textContent =
-      state && state.compute !== 'none' ? '已租用' : '租算力'
+    const brandSmall = panel.querySelector('small')
+    if (brandSmall) {
+      brandSmall.textContent = state
+        ? `${monthLabel(state.date)}　·　${dollars(state.cash)}`
+        : '城市地图'
+    }
+    const siteTag = panel.querySelector('.site b')
+    if (siteTag) {
+      siteTag.textContent = state && state.compute !== 'none' ? '已租用' : '租算力'
+    }
   }
   function showSite(id: keyof typeof names) {
     update()
     let content = ''
     if (id === 'hq') {
-      content = `<p>我的公司　·　中关谷办公室</p><button data-view="back">返回总部</button>`
+      content = mainStage
+        ? `<p>我的公司　·　中关谷总部</p><button data-view="back">新建模型 ${icon('arrow')}</button>`
+        : `<p>我的公司　·　中关谷办公室</p><button data-view="back">返回总部</button>`
     } else if (id === 'gemini') {
-      content = '<p>这家实验室暂时不对外出租算力。</p>'
+      content = '<p>老牌实验室，正紧盯着主流模型榜单。</p>'
+    } else if (mainStage && state) {
+      const pHalf = computeBuyPrice(state, 0.5)
+      const pOne = computeBuyPrice(state, 1)
+      content = `<p>中关谷算力交易所 · 永久买断机房电力与集群配额（价格随采购量递增）。</p>
+        <p class="offer">当前总算力 <b>${formatGw(state.computeGw)}</b> · 在线推理占 ${formatGw(inferenceComputeGw(state))} · 可用 ${formatGw(availableComputeGw(state))}</p>
+        <p style="font-size:12px;opacity:.75">机房每日运维费：${dollars(GW_DAILY_OPEX)} / GW / 天（当前合计 ${dollars(state.computeGw * GW_DAILY_OPEX)} / 天）</p>
+        <div style="display:grid;gap:8px;margin-top:8px">
+          <button data-view="buy-gw-0.5" ${state.cash >= pHalf ? '' : 'disabled'}>买断 +0.5 GW（${dollars(pHalf)}）</button>
+          <button data-view="buy-gw-1" ${state.cash >= pOne ? '' : 'disabled'}>买断 +1.0 GW（${dollars(pOne)}）</button>
+        </div>`
+    } else if (mainStage) {
+      content = '<p>中关谷算力供应商，后续将开放算力集群合作。</p>'
     } else {
       const leased = state && state.compute !== 'none'
       const enough = state && state.cash >= computeLease.price + burn
@@ -147,6 +178,11 @@ export function createCityMap(state: Startup | null, back: (research: boolean) =
   }
   const visible = () => !layer.hidden
   function close(research = false) {
+    if (mainStage) {
+      dismissSite()
+      back(research)
+      return
+    }
     layer.hidden = true
     if (document.fullscreenElement === layer) void document.exitFullscreen()
     back(research)
@@ -156,10 +192,26 @@ export function createCityMap(state: Startup | null, back: (research: boolean) =
     (e) => {
       const target = (e.target as Element).closest('button')?.dataset
       if (target?.site) {
+        if (mainStage && target.site === 'hq') {
+          close()
+          return
+        }
         showSite(target.site as keyof typeof names)
         return
       }
       switch (target?.view) {
+        case 'buy-gw-0.5':
+          if (state && buyComputeGw(state, 0.5)) {
+            showSite('gulu')
+            onMutate?.(`已永久买断 +0.5 GW 算力（当前总算力 ${formatGw(state.computeGw)}）`)
+          }
+          break
+        case 'buy-gw-1':
+          if (state && buyComputeGw(state, 1)) {
+            showSite('gulu')
+            onMutate?.(`已永久买断 +1.0 GW 算力（当前总算力 ${formatGw(state.computeGw)}）`)
+          }
+          break
         case 'rent':
           if (state) rentCompute(state)
           showSite('gulu')
@@ -199,12 +251,13 @@ export function createCityMap(state: Startup | null, back: (research: boolean) =
         document.querySelector('#landscape[open]')
       )
         return
-      e.stopImmediatePropagation()
+      if (!mainStage) e.stopImmediatePropagation()
+      else if (document.body.dataset.mode && document.body.dataset.mode !== 'map') return
       if (e.repeat) return
       switch (e.key.toLowerCase()) {
         case 'escape':
           if (!card.hidden) dismissSite()
-          else close()
+          else if (!mainStage) close()
           break
         case 'h':
           panel.hidden = !panel.hidden
